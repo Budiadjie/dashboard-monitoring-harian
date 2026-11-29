@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Mutaba'ah Harian Pribadi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ================= LAYAR KUNCI PIN ================= -->
+  <section id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-badge">MUTABA'AH 2027</div>
+      <h1>Dashboard Pribadi</h1>
+      <p class="muted">Masukkan PIN untuk mengakses catatan harian Anda.</p>
+
+      <form id="pin-form" autocomplete="off">
+        <input
+          type="password"
+          id="pin-input"
+          class="pin-input"
+          inputmode="numeric"
+          placeholder="••••••"
+          maxlength="20"
+          required
+        />
+
+        <div class="remember-row">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="remember-check" checked />
+            <span>Ingat sesi di HP ini</span>
+          </label>
+          <select id="remember-days" class="select-mini" aria-label="Durasi sesi">
+            <option value="7">7 Hari</option>
+            <option value="14">14 Hari</option>
+            <option value="30" selected>30 Hari</option>
+          </select>
+        </div>
+
+        <button type="submit" id="pin-submit-btn" class="btn btn-primary btn-full">
+          Buka Dashboard
+        </button>
+        <p id="pin-error" class="error-text hidden"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= APLIKASI UTAMA ================= -->
+  <div id="app-shell" class="app-shell hidden">
+
+    <!-- HEADER ATAS -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="date-row">
+          <span id="active-date-label" class="date-title">Memuat...</span>
+          <span id="yesterday-pill" class="pill pill-warn hidden">Kemarin</span>
+        </div>
+        <div class="sub-row">
+          <select id="mode-select" class="mode-select" aria-label="Mode Jadwal">
+            <option value="Normal">Mode: Normal</option>
+          </select>
+          <button type="button" id="btn-toggle-yesterday" class="btn-ghost-sm">Isi Kemarin</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" id="sync-indicator" class="sync-pill sync-ok" title="Status sinkronisasi">
+          <span class="sync-dot"></span>
+          <span id="sync-text">Tersimpan</span>
+        </button>
+        <button type="button" id="btn-theme" class="icon-btn" aria-label="Ganti Tema" title="Ganti Tema">☀️</button>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="main-content">
+
+      <!-- TAB 1: BERANDA (TAHAP 2 PENUH) -->
+      <section id="view-beranda" class="view-section">
+
+        <!-- Lencana Pengingat Blok Sebelumnya -->
+        <button type="button" id="missed-banner" class="missed-banner hidden">
+          <span id="missed-banner-text"></span>
+          <span class="missed-cta">Lengkapi →</span>
+        </button>
+
+        <!-- Ringkasan Skor Cepat -->
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-label">Skor Disiplin</div>
+            <div class="kpi-value-row">
+              <span id="kpi-disiplin" class="kpi-value">0%</span>
+              <span id="kpi-predikat" class="predikat-badge">Belum Diisi</span>
+            </div>
+            <div class="progress-track">
+              <div id="kpi-disiplin-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="card kpi-card">
+            <div class="kpi-label-row">
+              <span class="kpi-label">Pengembangan Diri</span>
+              <button type="button" id="btn-mask-sedekah" class="eye-btn" title="Sensor nominal sedekah">👁️</button>
+            </div>
+            <div class="kpi-value-row">
+              <span id="kpi-dev" class="kpi-value">0%</span>
+              <span id="kpi-streak" class="streak-chip">🔥 0 hr</span>
+            </div>
+            <div id="kpi-dev-sub" class="kpi-sub muted">Baca 0 hal • Sedekah Rp0</div>
+          </div>
+        </div>
+
+        <!-- Tab Geser Blok Waktu -->
+        <div class="block-tabs-wrap">
+          <div id="block-tabs" class="block-tabs" role="tablist"></div>
+        </div>
+
+        <!-- Daftar Kebiasaan Blok Aktif -->
+        <div class="section-head">
+          <h2 id="current-block-title">Blok Waktu</h2>
+          <span id="current-block-meta" class="muted-sm"></span>
+        </div>
+        <div id="habit-list" class="habit-list"></div>
+
+        <!-- Catatan Harian -->
+        <div class="card note-card">
+          <label for="daily-note" class="card-title-sm">Catatan & Refleksi Hari Ini</label>
+          <textarea
+            id="daily-note"
+            class="textarea"
+            rows="2"
+            placeholder="Catat dinamika hari ini, kendala, atau evaluasi singkat..."
+          ></textarea>
+        </div>
+
+        <!-- Kotak Agenda Khusus Hari Ini -->
+        <div class="card agenda-card">
+          <div class="card-head-row">
+            <div>
+              <h3 class="card-title">Agenda Khusus</h3>
+              <p class="muted-xs">Terpisah dari skor habit rutin</p>
+            </div>
+            <button type="button" id="btn-open-agenda" class="btn btn-sm btn-primary">+ Agenda</button>
+          </div>
+          <div id="agenda-list" class="agenda-list"></div>
+        </div>
+
+        <!-- Kalender Heatmap Bulanan -->
+        <div class="card">
+          <div class="card-head-row">
+            <h3 class="card-title">Heatmap Bulan Ini</h3>
+            <span id="heatmap-legend-info" class="muted-xs">Ketuk tanggal untuk detail</span>
+          </div>
+          <div id="heatmap-grid" class="heatmap-grid"></div>
+          <div id="heatmap-detail" class="heatmap-detail hidden"></div>
+        </div>
+
+        <!-- 3 Kebiasaan Paling Turun Minggu Ini -->
+        <div class="card">
+          <div class="card-head-row">
+            <h3 class="card-title">3 Kebiasaan Paling Turun</h3>
+            <span class="muted-xs">7 hari selesai terakhir</span>
+          </div>
+          <div id="weakest-list" class="weakest-list"></div>
+        </div>
+
+      </section>
+
+      <!-- TAB 2: PUSTAKA (DASAR TAHAP 2, DIPERLUAS DI TAHAP 3) -->
+      <section id="view-pustaka" class="view-section hidden">
+        <div class="card">
+          <div class="card-head-row">
+            <h2 class="card-title">Rak Buku</h2>
+            <button type="button" id="btn-open-add-book" class="btn btn-sm btn-primary">+ Buku</button>
+          </div>
+          <div id="pustaka-books" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <h2 class="card-title">Bank Faedah Terbaru</h2>
+            <button type="button" id="btn-open-add-faedah" class="btn btn-sm btn-primary">+ Faedah</button>
+          </div>
+          <div id="pustaka-faedah" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LAPORAN & TARGET (SIAP TAHAP 3) -->
+      <section id="view-laporan" class="view-section hidden">
+        <div class="card empty-stage">
+          <h2>Laporan, Grafik & Target Bulanan</h2>
+          <p class="muted">
+            Modul grafik tren Chart.js, Review Mingguan, Target Bulanan 2027, dan fitur Export Laporan PDF akan dilengkapi pada <strong>Tahap 3</strong>.
+          </p>
+          <p class="muted-sm">Seluruh data harian yang Anda input di Beranda sekarang sudah otomatis tersimpan rapi di Google Sheets untuk analitik Tahap 3.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: PENGATURAN (DASAR TAHAP 2, MANAJER HABIT DI TAHAP 3) -->
+      <section id="view-pengaturan" class="view-section hidden">
+        <div class="card">
+          <h2 class="card-title">Tampilan & Privasi</h2>
+          <div class="setting-row">
+            <span>Sensor Nominal Sedekah</span>
+            <button type="button" id="btn-setting-mask" class="btn btn-sm btn-secondary">Ubah</button>
+          </div>
+          <div class="setting-row">
+            <span>Tema Aplikasi</span>
+            <button type="button" id="btn-setting-theme" class="btn btn-sm btn-secondary">Ganti Tema</button>
+          </div>
+          <div class="setting-row">
+            <span>Sinkronisasi Ulang dari Server</span>
+            <button type="button" id="btn-force-refresh" class="btn btn-sm btn-secondary">Muat Ulang</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Keamanan PIN</h2>
+          <form id="change-pin-form" class="form-stack">
+            <input type="password" id="old-pin" class="input" inputmode="numeric" placeholder="PIN Lama" required />
+            <input type="password" id="new-pin" class="input" inputmode="numeric" placeholder="PIN Baru (min. 4 digit)" required />
+            <button type="submit" class="btn btn-primary btn-full">Simpan PIN Baru</button>
+          </form>
+          <button type="button" id="btn-logout" class="btn btn-danger-outline btn-full mt-12">Kunci & Keluar Sesi</button>
+        </div>
+
+        <div class="card" id="quick-links-card">
+          <h2 class="card-title">Akses Cepat Aplikasi Lain</h2>
+          <p class="muted-xs mb-8">Tautan dapat diatur melalui tab Config di Google Sheets atau menu Tahap 3.</p>
+          <div id="quick-links-wrap" class="stack-list"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- NAVIGASI BAWAH (4 TAB) -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <button type="button" class="nav-item active" data-tab="beranda">
+        <span class="nav-icon">📋</span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="pustaka">
+        <span class="nav-icon">📚</span>
+        <span>Pustaka</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="laporan">
+        <span class="nav-icon">📊</span>
+        <span>Laporan</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="pengaturan">
+        <span class="nav-icon">⚙️</span>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= MODAL WAJIB ALASAN TUGAS DINAS ================= -->
+  <div id="modal-dinas" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-dinas"></div>
+    <div class="modal-box">
+      <h3 id="dinas-modal-title">Status Tugas Dinas / Izin</h3>
+      <p class="muted-xs">Alasan wajib diisi agar tercatat transparan di laporan bulanan.</p>
+      <form id="dinas-form" class="form-stack mt-12">
+        <input type="hidden" id="dinas-habit-id" />
+        <textarea
+          id="dinas-reason-input"
+          class="textarea"
+          rows="3"
+          placeholder="Contoh: Kepanitiaan acara pondok / agenda luar pondok..."
+          required
+        ></textarea>
+        <div class="modal-actions">
+          <button type="button" id="btn-clear-dinas" class="btn btn-danger-outline hidden">Batalkan Dinas</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-dinas">Tutup</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TAMBAH AGENDA KHUSUS ================= -->
+  <div id="modal-agenda" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-agenda"></div>
+    <div class="modal-box">
+      <h3>Tambah Agenda Khusus</h3>
+      <form id="agenda-form" class="form-stack mt-12">
+        <input type="text" id="agenda-judul" class="input" placeholder="Contoh: Rapat panitia / revisi bab 2" required />
+        <select id="agenda-tipe" class="input">
+          <option value="harian">Agenda Harian (otomatis bersih besok)</option>
+          <option value="berjangka">Agenda Berjangka (auto carry-over sampai selesai)</option>
+        </select>
+        <div id="agenda-tenggat-wrap" class="hidden">
+          <label for="agenda-tenggat" class="muted-xs">Tanggal Tenggat</label>
+          <input type="date" id="agenda-tenggat" class="input mt-4" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-agenda">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Agenda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL CATAT BACA BUKU ================= -->
+  <div id="modal-read" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-read"></div>
+    <div class="modal-box">
+      <h3>Catat Progres Membaca</h3>
+      <form id="read-form" class="form-stack mt-12">
+        <label for="read-book-select" class="muted-xs">Pilih Buku dari Rak</label>
+        <select id="read-book-select" class="input" required></select>
+        <label for="read-pages-input" class="muted-xs">Jumlah Halaman Dibaca Sesi Ini</label>
+        <input type="number" id="read-pages-input" class="input" min="1" step="1" placeholder="Contoh: 10" required />
+        <div class="modal-actions">
+          <button type="button" id="btn-jump-add-book" class="btn btn-secondary">+ Buku Baru</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-read">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TAMBAH BUKU KE RAK ================= -->
+  <div id="modal-book" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-book"></div>
+    <div class="modal-box">
+      <h3>Tambah Buku ke Rak</h3>
+      <form id="book-form" class="form-stack mt-12">
+        <input type="text" id="book-judul" class="input" placeholder="Judul Buku" required />
+        <input type="text" id="book-penulis" class="input" placeholder="Penulis (opsional)" />
+        <div class="grid-2">
+          <input type="number" id="book-total" class="input" min="1" placeholder="Total Halaman" required />
+          <input type="number" id="book-awal" class="input" min="0" value="0" placeholder="Halaman Awal" />
+        </div>
+        <textarea id="book-ringkasan" class="textarea" rows="2" placeholder="Ringkasan atau kutipan awal (opsional)"></textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-book">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Buku</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TAMBAH FAEDAH ILMU ================= -->
+  <div id="modal-faedah" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-faedah"></div>
+    <div class="modal-box">
+      <h3>Catat 1 Faedah Ilmu Baru</h3>
+      <form id="faedah-form" class="form-stack mt-12">
+        <select id="faedah-kategori" class="input" required></select>
+        <textarea id="faedah-isi" class="textarea" rows="3" placeholder="Tuliskan intisari ilmu atau refleksi hari ini..." required></textarea>
+        <input type="text" id="faedah-sumber" class="input" placeholder="Sumber (kitab, buku, kajian, atau diskusi)" />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-faedah">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Faedah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
