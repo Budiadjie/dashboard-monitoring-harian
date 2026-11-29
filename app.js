@@ -5,7 +5,7 @@
  */
 
 // WAJIB GANTI dengan URL Deployment Web App Google Apps Script Anda (.../exec)
-const API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";
+const API_URL = "https://script.google.com/macros/s/AKfycbyrTFgKjjgSRlC3sEWxI20ysJhY-PLrVStncKdoo38Bd7sl-Sp7oVkF25n6_fvnnQ7QAQ/exec";
 
 const STORAGE_KEYS = {
   TOKEN: "dm2027_token",
