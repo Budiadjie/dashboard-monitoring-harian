@@ -1942,6 +1942,38 @@
         color: #64748B;
       }
     }
+  /* === UPGRADE v3.2.1: FEEDBACK INSTAN CENTANG, BACA BUKU & SEDEKAH === */
+    .check-circle.checked { animation: none; }
+    .check-circle.checked.just-checked { animation: popCheck 0.24s var(--ease); }
+
+    .flash-bump {
+      animation: bumpHighlight 0.72s var(--ease);
+    }
+
+    .delta-pop {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: var(--ok-bg);
+      color: var(--ok);
+      margin-left: 6px;
+      vertical-align: middle;
+      animation: deltaPopIn 0.36s var(--ease);
+    }
+
+    @keyframes bumpHighlight {
+      0% { box-shadow: 0 0 0 3px var(--primary-ring); transform: scale3d(1.012, 1.012, 1); }
+      100% { box-shadow: var(--shadow-xs); transform: scale3d(1, 1, 1); }
+    }
+
+    @keyframes deltaPopIn {
+      0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.84); }
+      60% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.06); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
   </style>
 </head>
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
@@ -6406,6 +6438,337 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
+  /* === UPGRADE v3.2.1: OPTIMISTIC UI BACA/FAEDAH, ANIMASI BAR & SYNC CEPAT === */
+    (function initInstantFeedbackV321() {
+      const escSel = (s) => (window.CSS && CSS.escape)
+        ? CSS.escape(String(s))
+        : String(s).replace(/"/g, '\\"');
+
+      state.bookAnim = null;
+      state.habitAnim = null;
+      let pendingLibOps = 0;
+
+      function pulseHeroDev() {
+        const sub = document.getElementById("hero-dev-sub");
+        const card = sub ? sub.closest(".hero-subcard") : null;
+        if (!card) return;
+        card.classList.remove("flash-bump");
+        void card.offsetWidth;
+        card.classList.add("flash-bump");
+      }
+
+      // 1. Percepat jeda sinkronisasi centang/sedekah (1100ms -> 450ms) & segarkan cache analisa
+      queueDailyChange = function(tgl, habitItem, extraMeta = {}) {
+        if (!state.pendingQueue[tgl]) state.pendingQueue[tgl] = { items: {} };
+        if (habitItem) state.pendingQueue[tgl].items[habitItem.habit_id] = Object.assign({}, habitItem);
+        if (extraMeta.catatan_harian !== undefined) state.pendingQueue[tgl].catatan_harian = extraMeta.catatan_harian;
+        if (extraMeta.mode_jadwal !== undefined) state.pendingQueue[tgl].mode_jadwal = extraMeta.mode_jadwal;
+
+        delete state.analyticsCache[tgl.slice(0, 7)];
+        persistQueue_();
+        setSyncStatus("busy", "Menyimpan...");
+
+        renderHeroAndSummary();
+        renderBlockTabs();
+        renderMissedBanner();
+
+        clearTimeout(state.syncTimer);
+        state.syncTimer = setTimeout(() => flushSyncQueue(false, false), 450);
+      };
+
+      const _origFlushSyncQueue = flushSyncQueue;
+      flushSyncQueue = async function(manualClick = false, useKeepalive = false) {
+        const hadPending = Object.keys(state.pendingQueue).length > 0;
+        await _origFlushSyncQueue(manualClick, useKeepalive);
+        if (hadPending && state.activeTab === "analisa" && Object.keys(state.pendingQueue).length === 0) {
+          loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
+        }
+      };
+
+      // 2. Tandai hanya baris kebiasaan/sedekah yang baru diubah untuk animasi pop
+      updateHabitLocal = function(tgl, habitId, patch) {
+        if (!state.logsByDate[tgl]) state.logsByDate[tgl] = {};
+        const existing = state.logsByDate[tgl][habitId] || { habit_id: habitId, status: "", nilai_angka: 0, alasan_izin: "" };
+        const prevVal = Number(existing.nilai_angka || 0);
+        const merged = Object.assign({}, existing, patch, { habit_id: habitId });
+        const nextVal = Number(merged.nilai_angka || 0);
+
+        const habitDef = (state.bootstrap && state.bootstrap.habits || []).find((h) => h.habit_id === habitId);
+        let deltaText = "";
+        if (habitDef && habitDef.tipe_input === "nominal" && nextVal !== prevVal) {
+          const diff = nextVal - prevVal;
+          deltaText = state.maskSedekah
+            ? (diff > 0 ? "+Dicatat" : "Diubah")
+            : ((diff > 0 ? "+" : "") + formatRupiah(diff));
+        } else if (habitDef && habitDef.tipe_input === "angka" && nextVal > prevVal) {
+          const diff = Math.round((nextVal - prevVal) * 100) / 100;
+          deltaText = `+${formatNumId(diff)}${habitDef.satuan ? " " + habitDef.satuan : ""}`;
+        }
+
+        state.habitAnim = {
+          id: habitId,
+          type: habitDef ? habitDef.tipe_input : "",
+          deltaText,
+          justChecked: merged.status === "Selesai" && existing.status !== "Selesai"
+        };
+
+        state.logsByDate[tgl][habitId] = merged;
+        renderHabitList();
+        queueDailyChange(tgl, merged);
+      };
+
+      const _origRenderHabitList = renderHabitList;
+      renderHabitList = function() {
+        _origRenderHabitList();
+        const anim = state.habitAnim;
+        if (!anim) return;
+        state.habitAnim = null;
+
+        const wrap = document.getElementById("habit-list-wrap");
+        if (!wrap) return;
+
+        let targetEl = null;
+        if (anim.id) {
+          targetEl = wrap.querySelector(`[data-hid="${escSel(anim.id)}"]`);
+        } else if (anim.type === "buku_log") {
+          targetEl = wrap.querySelector('[data-act="open-catat-baca"]');
+        } else if (anim.type === "faedah_log") {
+          targetEl = wrap.querySelector('[data-act="open-catat-faedah"]');
+        }
+
+        const row = targetEl ? targetEl.closest(".habit-row") : null;
+        if (!row) return;
+
+        row.classList.add("flash-bump");
+        if (anim.justChecked) {
+          const chk = row.querySelector(".check-circle.checked");
+          if (chk) chk.classList.add("just-checked");
+        }
+        if (anim.deltaText) {
+          const nameEl = row.querySelector(".habit-name");
+          if (nameEl) {
+            const badge = document.createElement("span");
+            badge.className = "delta-pop";
+            badge.textContent = anim.deltaText;
+            nameEl.appendChild(badge);
+          }
+        }
+      };
+
+      // 3. Animasi meluncur bar progres buku (dari % lama ke % baru) + lencana "+X hal"
+      const _origRenderPustakaBooks = renderPustakaBooks;
+      renderPustakaBooks = function() {
+        _origRenderPustakaBooks();
+        const anim = state.bookAnim;
+        if (!anim) return;
+
+        const pustakaView = document.getElementById("view-pustaka");
+        if (!pustakaView || pustakaView.classList.contains("hidden")) return;
+
+        const btn = document.querySelector(`#pustaka-books-list [data-book-read="${escSel(anim.id)}"]`);
+        const card = btn ? btn.closest(".book-card") : null;
+        if (!card) return;
+
+        card.classList.add("flash-bump");
+
+        const meta = card.querySelector(".book-head .muted-xs");
+        if (meta && anim.deltaPages > 0) {
+          const badge = document.createElement("span");
+          badge.className = "delta-pop";
+          badge.textContent = `+${anim.deltaPages} hal`;
+          meta.appendChild(badge);
+        }
+
+        const fill = card.querySelector(".progress-fill");
+        if (fill) {
+          fill.style.transition = "none";
+          fill.style.width = anim.fromPct + "%";
+          void fill.offsetWidth;
+          fill.style.transition = "width 0.65s var(--ease)";
+          requestAnimationFrame(() => {
+            fill.style.width = anim.toPct + "%";
+          });
+        }
+
+        state.bookAnim = null;
+      };
+
+      // 4. Optimistic UI untuk Catat Baca Buku (langsung bertambah 0ms, sinkron di belakang)
+      handleCatatReadSubmit = async function(e) {
+        e.preventDefault();
+        const bukuId = document.getElementById("catat-read-book").value;
+        const pages = Number(document.getElementById("catat-read-pages").value);
+        if (!bukuId) { toast("Tambahkan buku terlebih dahulu."); return; }
+        if (pages <= 0) return;
+
+        const tgl = state.activeDate;
+        const books = state.bootstrap.books || [];
+        const book = books.find((b) => b.buku_id === bukuId);
+        const prevBook = book ? Object.assign({}, book) : null;
+        const prevLogs = [...(state.readLogsByDate[tgl] || [])];
+        const tmpId = "tmp_read_" + Date.now();
+
+        if (book) {
+          const fromPct = book.total_halaman > 0
+            ? Math.min(100, Math.round((book.halaman_dibaca / book.total_halaman) * 100))
+            : 0;
+          book.halaman_dibaca = Number(book.halaman_dibaca || 0) + pages;
+          if (book.total_halaman > 0 && book.halaman_dibaca >= book.total_halaman) {
+            book.status = "Selesai";
+          }
+          const toPct = book.total_halaman > 0
+            ? Math.min(100, Math.round((book.halaman_dibaca / book.total_halaman) * 100))
+            : 0;
+          state.bookAnim = { id: bukuId, fromPct, toPct, deltaPages: pages };
+        }
+
+        const nextLogs = [...prevLogs, {
+          baca_id: tmpId,
+          tanggal_logis: tgl,
+          buku_id: bukuId,
+          jumlah_halaman: pages
+        }];
+        state.readLogsByDate[tgl] = nextLogs;
+        if (tgl === state.bootstrap.today) state.bootstrap.readLogsToday = nextLogs;
+        if (tgl === state.bootstrap.yesterday) state.bootstrap.readLogsYesterday = nextLogs;
+
+        state.habitAnim = { id: "", type: "buku_log", deltaText: `+${pages} hal`, justChecked: false };
+        delete state.analyticsCache[tgl.slice(0, 7)];
+
+        closeSheet("sheet-catat");
+        renderAll();
+        pulseHeroDev();
+        toast(`+${pages} halaman dicatat`);
+        setSyncStatus("busy", "Menyimpan bacaan...");
+
+        pendingLibOps++;
+        try {
+          const res = await apiCall("manageLibrary", {
+            op: "upsertReadLog",
+            tanggal_logis: tgl,
+            buku_id: bukuId,
+            jumlah_halaman: pages
+          });
+          if (pendingLibOps === 1) {
+            state.bootstrap.books = res.books || [];
+            const aff = res.affectedDate || tgl;
+            state.readLogsByDate[aff] = res.readLogs || [];
+            if (aff === state.bootstrap.today) state.bootstrap.readLogsToday = res.readLogs || [];
+            if (aff === state.bootstrap.yesterday) state.bootstrap.readLogsYesterday = res.readLogs || [];
+            syncServerJurnalAndCache(res.jurnal);
+            delete state.analyticsCache[aff.slice(0, 7)];
+            state.bookAnim = null;
+            state.habitAnim = null;
+            renderAll();
+            if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
+            setSyncStatus("ok");
+          }
+        } catch (err) {
+          if (book && prevBook) Object.assign(book, prevBook);
+          state.readLogsByDate[tgl] = prevLogs;
+          if (tgl === state.bootstrap.today) state.bootstrap.readLogsToday = prevLogs;
+          if (tgl === state.bootstrap.yesterday) state.bootstrap.readLogsYesterday = prevLogs;
+          state.bookAnim = null;
+          state.habitAnim = null;
+          renderAll();
+          setSyncStatus("err", "Gagal simpan");
+          toast("Gagal menyimpan bacaan: " + err.message);
+        } finally {
+          pendingLibOps = Math.max(0, pendingLibOps - 1);
+        }
+      };
+
+      // 5. Optimistic UI untuk Catat Faedah Ilmu
+      handleCatatFaedahSubmit = async function(e) {
+        e.preventDefault();
+        const isi = document.getElementById("catat-faedah-isi").value.trim();
+        if (!isi) return;
+
+        const tgl = state.activeDate;
+        const kat = document.getElementById("catat-faedah-kat").value;
+        const sumber = document.getElementById("catat-faedah-sumber").value.trim();
+        const prevAll = [...(state.bootstrap.faedahAll || [])];
+        const tmpItem = {
+          faedah_id: "tmp_fae_" + Date.now(),
+          tanggal_logis: tgl,
+          kategori: kat,
+          isi_faedah: isi,
+          sumber
+        };
+
+        state.bootstrap.faedahAll = [tmpItem, ...prevAll];
+        state.faedahByDate[tgl] = [tmpItem, ...(state.faedahByDate[tgl] || [])];
+        if (tgl === state.bootstrap.today) state.bootstrap.faedahToday = state.faedahByDate[tgl];
+        if (tgl === state.bootstrap.yesterday) state.bootstrap.faedahYesterday = state.faedahByDate[tgl];
+
+        state.habitAnim = { id: "", type: "faedah_log", deltaText: "+1 faedah", justChecked: false };
+        delete state.analyticsCache[tgl.slice(0, 7)];
+
+        closeSheet("sheet-catat");
+        renderAll();
+        pulseHeroDev();
+        toast("Faedah ilmu dicatat");
+        setSyncStatus("busy", "Menyimpan faedah...");
+
+        pendingLibOps++;
+        try {
+          const res = await apiCall("manageLibrary", {
+            op: "addFaedah",
+            tanggal_logis: tgl,
+            kategori: kat,
+            isi_faedah: isi,
+            sumber
+          });
+          if (pendingLibOps === 1) {
+            state.habitAnim = null;
+            applyFaedahServerResult_(res);
+            if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
+            setSyncStatus("ok");
+          }
+        } catch (err) {
+          state.bootstrap.faedahAll = prevAll;
+          Object.keys(state.loadedDates).forEach((d) => {
+            state.faedahByDate[d] = prevAll.filter((f) => f.tanggal_logis === d);
+          });
+          state.bootstrap.faedahToday = prevAll.filter((f) => f.tanggal_logis === state.bootstrap.today);
+          state.bootstrap.faedahYesterday = prevAll.filter((f) => f.tanggal_logis === state.bootstrap.yesterday);
+          state.habitAnim = null;
+          renderAll();
+          setSyncStatus("err", "Gagal simpan");
+          toast("Gagal menyimpan faedah: " + err.message);
+        } finally {
+          pendingLibOps = Math.max(0, pendingLibOps - 1);
+        }
+      };
+
+      // Pelindung agar item yang masih dalam proses simpan tidak ikut dihapus/diedit sebelum ID server kembali
+      const _origDelRead = deleteReadLog;
+      deleteReadLog = function(bacaId) {
+        if (String(bacaId).startsWith("tmp_")) {
+          toast("Tunggu sinkronisasi selesai sebentar...");
+          return;
+        }
+        return _origDelRead(bacaId);
+      };
+
+      const _origDelFaedah = deleteFaedahById;
+      deleteFaedahById = function(id) {
+        if (String(id).startsWith("tmp_")) {
+          toast("Tunggu sinkronisasi selesai sebentar...");
+          return;
+        }
+        return _origDelFaedah(id);
+      };
+
+      const _origEditFaedah = openEditFaedahSheet;
+      openEditFaedahSheet = function(id) {
+        if (String(id).startsWith("tmp_")) {
+          toast("Tunggu sinkronisasi selesai sebentar...");
+          return;
+        }
+        return _origEditFaedah(id);
+      };
+    })();
   </script>
 </body>
 </html>
