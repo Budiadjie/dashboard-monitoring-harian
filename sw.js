@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "dkh-pwa-";
-const CACHE_NAME = CACHE_PREFIX + "v31";
+const CACHE_NAME = CACHE_PREFIX + "v32";
 const ASSETS = [
   "./",
   "./index.html",
@@ -51,7 +51,10 @@ self.addEventListener("fetch", (event) => {
       .then((res) => {
         if (res && res.ok && res.type === "basic") {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, clone))
+            .catch(() => {});
         }
         return res;
       })
@@ -60,7 +63,8 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(event.request, { ignoreSearch: true });
         if (cached) return cached;
         if (event.request.mode === "navigate") {
-          return cache.match("./index.html");
+          const fallback = await cache.match("./index.html");
+          if (fallback) return fallback;
         }
         return Response.error();
       })
