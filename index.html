@@ -6,7 +6,12 @@
   <meta name="theme-color" content="#F5F6F3" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Dashboard Kegiatan Harian</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,7 +57,7 @@
       --info: #4338CA;
       --info-bg: #EEF0FF;
 
-      --glass: rgba(245, 246, 243, 0.88);
+      --glass: rgba(245, 246, 243, 0.94);
       --shadow-xs: 0 1px 2px rgba(15, 23, 18, 0.04);
       --shadow-sm: 0 4px 16px rgba(15, 23, 18, 0.05);
       --shadow-md: 0 12px 32px rgba(15, 23, 18, 0.14);
@@ -88,7 +93,7 @@
       --hero-border: rgba(243, 198, 95, 0.18);
       --hero-accent: #F3C65F;
       --lock-scrim: linear-gradient(160deg, rgba(22, 23, 28, 0.62) 0%, rgba(38, 41, 51, 0.48) 100%);
-      --glass: rgba(246, 245, 242, 0.88);
+      --glass: rgba(246, 245, 242, 0.94);
       --shadow-fab: 0 8px 20px rgba(183, 121, 31, 0.32);
     }
 
@@ -114,7 +119,7 @@
       --hero-border: rgba(96, 165, 250, 0.16);
       --hero-accent: #60A5FA;
       --lock-scrim: linear-gradient(160deg, rgba(13, 23, 43, 0.6) 0%, rgba(27, 54, 96, 0.46) 100%);
-      --glass: rgba(244, 246, 250, 0.88);
+      --glass: rgba(244, 246, 250, 0.94);
       --shadow-fab: 0 8px 20px rgba(37, 99, 235, 0.32);
     }
 
@@ -130,7 +135,7 @@
       --muted: #8B98A9;
 
       --lock-scrim: linear-gradient(160deg, rgba(9, 13, 18, 0.72) 0%, rgba(13, 17, 22, 0.66) 100%);
-      --lock-card-glass: rgba(21, 27, 35, 0.84);
+      --lock-card-glass: rgba(21, 27, 35, 0.86);
 
       --ok: #4ADE80;
       --ok-bg: rgba(34, 197, 94, 0.14);
@@ -141,7 +146,7 @@
       --info: #A5B4FC;
       --info-bg: rgba(99, 102, 241, 0.16);
 
-      --glass: rgba(13, 17, 22, 0.88);
+      --glass: rgba(13, 17, 22, 0.94);
       --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.26);
       --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
       --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.5);
@@ -186,7 +191,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html { scroll-behavior: smooth; background: var(--bg); }
+    html { background: var(--bg); }
 
     body {
       margin: 0;
@@ -197,7 +202,8 @@
       min-height: 100vh;
       min-height: 100dvh;
       overflow-x: hidden;
-      transition: background-color 0.22s ease, color 0.22s ease;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     body.modal-open { overflow: hidden; }
@@ -265,11 +271,11 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 22%;
+      object-position: center 45%;
       filter: blur(20px) saturate(1.15);
       transform: scale(1.14);
       opacity: 0;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.35s ease;
     }
 
     .lock-screen.has-photo .lock-bg-img { opacity: 1; }
@@ -280,7 +286,7 @@
       z-index: 1;
       background: var(--lock-scrim);
       opacity: 0;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.35s ease;
       pointer-events: none;
     }
 
@@ -297,13 +303,13 @@
       padding: 30px 24px 26px;
       text-align: center;
       box-shadow: var(--shadow-md);
-      animation: fadeSlideIn 0.28s var(--ease);
+      animation: fadeUpSoft 0.24s var(--ease);
     }
 
     .lock-screen.has-photo .lock-card {
       background: var(--lock-card-glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-color: rgba(255, 255, 255, 0.28);
     }
 
@@ -335,7 +341,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 20%;
+      object-position: 50% 50%;
       display: none;
     }
 
@@ -450,10 +456,11 @@
       top: 0;
       z-index: 35;
       background: var(--glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 11px 14px 10px;
+      transform: translateZ(0);
     }
 
     .topbar-row {
@@ -546,10 +553,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.14s var(--ease), background-color 0.2s, color 0.2s, border-color 0.2s;
+      transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.12s var(--ease);
     }
 
-    .circle-btn:active { transform: scale(0.91); }
     .circle-btn.is-active {
       background: var(--primary-soft);
       color: var(--primary);
@@ -558,7 +564,6 @@
 
     .spin svg { animation: spin360 0.8s linear infinite; }
 
-    /* Period Switcher Bar */
     .period-bar {
       margin-top: 9px;
       display: flex;
@@ -581,11 +586,10 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.15s, transform 0.12s;
+      transition: background-color 0.15s, transform 0.12s var(--ease);
     }
 
     .period-nav-btn:hover { background: var(--surface); }
-    .period-nav-btn:active { transform: scale(0.9); }
     .period-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
     .period-center-btn {
@@ -618,10 +622,9 @@
     }
 
     /* ========================================================================
-     * 5. MAIN CONTAINER, ANIMASI, EMPTY STATE & SKELETON SHIMMER
+     * 5. MAIN CONTAINER, EMPTY STATE & SKELETON SHIMMER
      * ======================================================================== */
     .main-content { padding: 14px 16px 20px; }
-    .view-section { animation: fadeSlideIn 0.24s var(--ease); }
 
     .card {
       background: var(--surface);
@@ -666,7 +669,7 @@
     .skel-row { height: 68px; margin-bottom: 10px; border-radius: 16px; }
 
     /* ========================================================================
-     * 6. HERO CARD (SUB-KARTU SEJAJAR) & RINGKASAN HARIAN
+     * 6. HERO CARD & RINGKASAN HARIAN (BERANDA)
      * ======================================================================== */
     .hero-card {
       background: var(--hero-bg);
@@ -714,7 +717,6 @@
       border-radius: var(--r-pill);
       background: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-      backdrop-filter: blur(8px);
       white-space: nowrap;
     }
 
@@ -793,7 +795,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Ringkasan Harian Trio */
     .summary-top {
       display: flex;
       align-items: center;
@@ -856,7 +857,7 @@
       height: 100%;
       background: var(--primary);
       border-radius: var(--r-pill);
-      transition: width 0.35s var(--ease);
+      transition: width 0.32s var(--ease);
     }
 
     .progress-fill.fill-warn { background: #F59E0B; }
@@ -889,10 +890,8 @@
       font-weight: 700;
       cursor: pointer;
       text-align: left;
-      transition: transform 0.14s var(--ease);
+      transition: transform 0.12s var(--ease);
     }
-
-    .missed-banner:active { transform: scale(0.985); }
 
     /* ========================================================================
      * 7. TAB BLOK WAKTU & DAFTAR KEBIASAAN RINGKAS (1-SENTUHAN)
@@ -905,7 +904,6 @@
     }
 
     .block-tabs-wrap::-webkit-scrollbar { display: none; }
-
     .block-tabs { display: inline-flex; gap: 7px; padding: 2px 0 4px; }
 
     .block-tab {
@@ -921,10 +919,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.18s var(--ease);
+      transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.12s var(--ease);
     }
-
-    .block-tab:active { transform: scale(0.95); }
 
     .block-tab.active {
       background: var(--primary);
@@ -961,7 +957,7 @@
     .habit-row {
       padding: 13px 15px;
       border-bottom: 1px solid var(--border);
-      transition: background-color 0.2s ease;
+      transition: background-color 0.18s ease;
     }
 
     .habit-row:last-child { border-bottom: none; }
@@ -1015,15 +1011,14 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.2s var(--ease);
+      transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s var(--ease);
     }
 
-    .check-circle:active { transform: scale(0.86); }
     .check-circle.checked {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-fg);
-      animation: popCheck 0.26s var(--ease);
+      animation: popCheck 0.24s var(--ease);
     }
 
     .dinas-mini-btn {
@@ -1037,10 +1032,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.16s;
+      transition: background-color 0.16s, color 0.16s, transform 0.12s var(--ease);
     }
 
-    .dinas-mini-btn:active { transform: scale(0.9); }
     .dinas-mini-btn.active { background: var(--info); border-color: var(--info); color: #FFFFFF; }
 
     .habit-extra { margin-top: 10px; padding-left: 52px; }
@@ -1064,7 +1058,7 @@
       padding: 7px 4px;
       border-radius: 9px;
       cursor: pointer;
-      transition: all 0.18s var(--ease);
+      transition: background-color 0.16s, color 0.16s, transform 0.12s var(--ease);
     }
 
     .sholat-opt.act-jamaah { background: var(--ok); color: #FFFFFF; box-shadow: var(--shadow-xs); }
@@ -1093,8 +1087,6 @@
       cursor: pointer;
     }
 
-    .stepper-btn:active { background: var(--surface-3); }
-
     .stepper-input {
       width: 62px;
       border: none;
@@ -1117,10 +1109,9 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.12s, background-color 0.15s;
+      transition: background-color 0.15s, transform 0.12s var(--ease);
     }
 
-    .quick-pill:active { transform: scale(0.93); }
     .quick-pill.primary {
       background: var(--primary-soft);
       color: var(--primary);
@@ -1147,9 +1138,9 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: transform 0.12s var(--ease);
     }
 
-    .preset-chip:active { transform: scale(0.95); }
     .preset-chip-title { font-size: 0.78rem; font-weight: 800; }
     .preset-chip-sub { font-size: 0.68rem; color: var(--primary); font-weight: 700; margin-top: 1px; }
 
@@ -1267,10 +1258,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.14s var(--ease);
+      transition: transform 0.12s var(--ease);
     }
 
-    .hm-cell:active { transform: scale(0.9); }
     .hm-mumtaz { background: #16A34A; color: #FFFFFF; border-color: transparent; }
     .hm-jayyid { background: #0EA5E9; color: #FFFFFF; border-color: transparent; }
     .hm-maqbul { background: #F59E0B; color: #FFFFFF; border-color: transparent; }
@@ -1374,7 +1364,7 @@
       border-radius: 11px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.2s var(--ease);
+      transition: background-color 0.18s, color 0.18s, transform 0.12s var(--ease);
     }
 
     .seg-btn.active {
@@ -1467,9 +1457,8 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: transform 0.12s var(--ease);
     }
-
-    .btn-pdf-white:active { transform: scale(0.95); }
 
     .ratio-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
 
@@ -1482,7 +1471,6 @@
     }
 
     .ratio-val { font-size: 1.22rem; font-weight: 800; color: var(--primary); margin: 6px 0 3px; }
-
     .cumul-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 14px; }
 
     .cumul-box {
@@ -1544,6 +1532,7 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, transform 0.12s var(--ease);
     }
 
     .filter-chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
@@ -1582,10 +1571,9 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: transform 0.14s var(--ease), opacity 0.15s, background-color 0.18s;
+      transition: background-color 0.18s, opacity 0.15s, transform 0.12s var(--ease);
     }
 
-    .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-sm { padding: 8px 13px; font-size: 0.77rem; border-radius: 11px; }
     .btn-full { width: 100%; white-space: normal; }
@@ -1618,7 +1606,7 @@
       padding: 12px 10px;
       text-align: left;
       cursor: pointer;
-      transition: all 0.18s var(--ease);
+      transition: border-color 0.18s, background-color 0.18s, transform 0.12s var(--ease);
     }
 
     .palette-card.active { border-color: var(--primary); background: var(--primary-soft); }
@@ -1634,7 +1622,7 @@
       position: fixed;
       bottom: 0;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translate3d(-50%, 0, 0);
       width: 100%;
       max-width: 540px;
       display: grid;
@@ -1661,10 +1649,9 @@
       padding: 6px 4px;
       border-radius: 13px;
       cursor: pointer;
-      transition: color 0.18s, background-color 0.18s, transform 0.12s;
+      transition: color 0.16s, background-color 0.16s, transform 0.12s var(--ease);
     }
 
-    .nav-item:active { transform: scale(0.93); }
     .nav-item.active { color: var(--primary); background: var(--primary-soft); }
 
     .nav-center-slot {
@@ -1689,13 +1676,11 @@
       box-shadow: var(--shadow-fab);
       border: 4px solid var(--surface);
       margin-bottom: 2px;
-      transition: transform 0.18s var(--ease);
+      transition: transform 0.14s var(--ease);
     }
 
-    .nav-center-slot:active .fab-btn { transform: scale(0.9); }
-
     /* ========================================================================
-     * 12. BOTTOM SHEETS (STICKY HEADER), MODALS & TOAST
+     * 12. BOTTOM SHEETS (GPU-ACCELERATED), MODALS & TOAST
      * ======================================================================== */
     .sheet-modal {
       position: fixed;
@@ -1711,10 +1696,8 @@
     .sheet-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(10, 15, 13, 0.56);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      animation: fadeIn 0.2s ease;
+      background: rgba(10, 15, 13, 0.54);
+      animation: fadeIn 0.18s ease;
     }
 
     .sheet-box {
@@ -1730,11 +1713,14 @@
       border-radius: 26px 26px 0 0;
       box-shadow: var(--shadow-md);
       overscroll-behavior: contain;
-      animation: sheetUp 0.26s var(--ease);
+      animation: sheetUp 0.24s var(--ease);
       overflow: hidden;
     }
 
     @media (min-width: 600px) { .sheet-box { border-radius: 24px; max-height: 86vh; } }
+
+    .sheet-modal.closing .sheet-box { animation: sheetDown 0.2s var(--ease) forwards; }
+    .sheet-modal.closing .sheet-backdrop { animation: fadeOut 0.18s ease forwards; }
 
     .sheet-sticky-top { padding: 12px 18px 0; flex-shrink: 0; background: var(--surface); }
     .sheet-body { padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
@@ -1812,7 +1798,7 @@
       position: fixed;
       bottom: calc(88px + env(safe-area-inset-bottom));
       left: 50%;
-      transform: translateX(-50%);
+      transform: translate3d(-50%, 0, 0);
       background: #141A15;
       color: #FFFFFF;
       padding: 10px 18px;
@@ -1823,23 +1809,85 @@
       box-shadow: var(--shadow-md);
       max-width: 90%;
       text-align: center;
-      animation: fadeSlideIn 0.2s var(--ease);
+      animation: toastIn 0.2s var(--ease);
     }
 
     [data-theme="dark"] .toast { background: #F1F5F9; color: #0F172A; }
 
     /* ========================================================================
-     * 13. KEYFRAMES & REDUCED MOTION
+     * 13. SISTEM ANIMASI TUNGGAL (GPU 60FPS — TANPA BENTROK)
      * ======================================================================== */
-    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes sheetUp { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: translateY(0); } }
+    .anim-in-right {
+      will-change: transform, opacity;
+      animation: slideInRight 0.22s var(--ease);
+    }
+
+    .anim-in-left {
+      will-change: transform, opacity;
+      animation: slideInLeft 0.22s var(--ease);
+    }
+
+    .anim-pane {
+      will-change: transform, opacity;
+      animation: fadeUpSoft 0.2s var(--ease);
+    }
+
+    .is-pressed {
+      transform: scale3d(0.95, 0.95, 1) !important;
+      opacity: 0.86;
+      transition: transform 0.09s var(--ease), opacity 0.09s ease !important;
+    }
+
+    .habit-info.clickable.is-pressed {
+      transform: none !important;
+      opacity: 0.65;
+    }
+
+    .nav-center-slot.is-pressed {
+      transform: none !important;
+      opacity: 1;
+    }
+
+    .nav-center-slot.is-pressed .fab-btn {
+      transform: scale3d(0.89, 0.89, 1) !important;
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0.35; transform: translate3d(18px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes slideInLeft {
+      from { opacity: 0.35; transform: translate3d(-18px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes fadeUpSoft {
+      from { opacity: 0.3; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate3d(-50%, 10px, 0); }
+      to { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    }
+
+    @keyframes sheetUp {
+      from { opacity: 0.2; transform: translate3d(0, 36px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes sheetDown {
+      from { opacity: 1; transform: translate3d(0, 0, 0); }
+      to { opacity: 0; transform: translate3d(0, 44px, 0); }
+    }
+
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes popCheck { 0% { transform: scale(0.75); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes popCheck { 0% { transform: scale3d(0.78, 0.78, 1); } 55% { transform: scale3d(1.12, 1.12, 1); } 100% { transform: scale3d(1, 1, 1); } }
     @keyframes spin360 { to { transform: rotate(360deg); } }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-
-   
 
     /* ========================================================================
      * 14. TATA LETAK CETAK LAPORAN PDF (PUTIH BERSIH A4)
@@ -1894,48 +1942,6 @@
         color: #64748B;
       }
     }
-  /* === UPGRADE v3.1.1 (FINAL): ANIMASI TRANSISI, SENTUH & BACK-CLOSE === */
-    .view-section.slide-from-right { animation: slideInRight 0.26s var(--ease); }
-    .view-section.slide-from-left { animation: slideInLeft 0.26s var(--ease); }
-    .pane-anim { animation: paneReveal 0.22s var(--ease); }
-
-    .sheet-modal.closing .sheet-box { animation: sheetDown 0.2s var(--ease) forwards; }
-    .sheet-modal.closing .sheet-backdrop { animation: fadeOut 0.2s ease forwards; }
-
-    .is-pressed {
-      transform: scale(0.94) !important;
-      opacity: 0.86;
-      transition: transform 0.1s var(--ease), opacity 0.1s ease !important;
-    }
-
-    .habit-info.clickable.is-pressed {
-      transform: none !important;
-      opacity: 0.65;
-    }
-
-    .nav-center-slot.is-pressed { transform: none !important; opacity: 1; }
-    .nav-center-slot.is-pressed .fab-btn { transform: scale(0.88) !important; }
-
-    @keyframes slideInRight {
-      from { opacity: 0; transform: translateX(20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes slideInLeft {
-      from { opacity: 0; transform: translateX(-20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes paneReveal {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes sheetDown {
-      from { opacity: 1; transform: translateY(0); }
-      to { opacity: 0; transform: translateY(44px); }
-    }
-    @keyframes fadeOut {
-      from { opacity: 1; }
-      to { opacity: 0; }
-    }
   </style>
 </head>
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
@@ -1944,7 +1950,7 @@
   <!-- ================= LAYAR KUNCI PIN + LATAR BURAM FOTO ================= -->
   <section id="lock-screen" class="lock-screen">
     <div class="lock-bg-layer" aria-hidden="true">
-      <img id="lock-bg-photo" class="lock-bg-img" src="./profil.jpg" alt="" style="object-position:center 45%" />
+      <img id="lock-bg-photo" class="lock-bg-img" src="./profil.jpg" alt="" decoding="async" />
     </div>
     <div class="lock-bg-scrim" aria-hidden="true"></div>
 
@@ -1956,7 +1962,8 @@
             class="avatar-photo"
             src="./profil.jpg"
             alt="Foto Profil"
-            style="object-position:50% 50%;transform:scale(1.68);transform-origin:49% 51%"
+            decoding="async"
+            style="transform:scale(1.68);transform-origin:49% 51%"
           />
           <span class="avatar-fallback" aria-hidden="true">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -1973,6 +1980,7 @@
           id="pin-input"
           class="pin-input"
           inputmode="numeric"
+          enterkeyhint="go"
           placeholder="••••••"
           maxlength="20"
           required
@@ -2012,7 +2020,8 @@
                 class="avatar-photo"
                 src="./profil.jpg"
                 alt="Foto Profil"
-                style="object-position:50% 50%;transform:scale(1.68);transform-origin:49% 51%"
+                decoding="async"
+                style="transform:scale(1.68);transform-origin:49% 51%"
               />
               <span class="avatar-fallback" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -2094,7 +2103,7 @@
             <span style="white-space:nowrap">Lengkapi →</span>
           </button>
 
-          <!-- HERO CARD SKOR DISIPLIN (2 SUB-KARTU SEJAJAR) -->
+          <!-- HERO CARD SKOR DISIPLIN -->
           <div class="hero-card">
             <div class="hero-top">
               <span class="hero-kicker">Skor Disiplin Harian</span>
@@ -2232,7 +2241,7 @@
           <div class="card-head">
             <div class="search-wrap" style="flex:1;margin-bottom:0">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="search-buku" class="search-input" placeholder="Cari judul buku atau penulis..." />
+              <input type="search" id="search-buku" class="search-input" enterkeyhint="search" placeholder="Cari judul buku atau penulis..." />
             </div>
             <button type="button" id="btn-pustaka-add-book" class="btn btn-primary btn-sm">+ Buku</button>
           </div>
@@ -2250,7 +2259,7 @@
           <div class="card-head">
             <div class="search-wrap" style="flex:1;margin-bottom:0">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="search-faedah" class="search-input" placeholder="Cari isi faedah atau sumber..." />
+              <input type="search" id="search-faedah" class="search-input" enterkeyhint="search" placeholder="Cari isi faedah atau sumber..." />
             </div>
             <button type="button" id="btn-pustaka-add-faedah" class="btn btn-primary btn-sm">+ Faedah</button>
           </div>
@@ -2514,7 +2523,7 @@
           </form>
         </div>
 
-        <!-- Pane Sedekah Harian (Dukung Mode Tambah & Ubah Total / Reset) -->
+        <!-- Pane Sedekah Harian (Tambah & Ubah Total / Reset) -->
         <div id="catat-pane-sedekah" class="hidden">
           <div class="seg-control soft" style="margin-bottom:10px">
             <button type="button" class="seg-btn active" data-sedekah-mode="add">Tambah Nominal</button>
@@ -3073,12 +3082,12 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <div id="print-report-root"></div>
 
-  <!-- TEMPEL BAGIAN 3 (<script> ... </html>) PERSIS DI BAWAH BARIS INI -->
-  <script>
+  <!-- TEMPEL BAGIAN 3 (<script> ... </html>) PERSIS DI BAWAH BARIS INI -->\
+<script>
     /**
      * ============================================================================
-     * DASHBOARD KEGIATAN HARIAN — FRONTEND v3.1.0
-     * Sinkron penuh dengan Code.gs v2.0.0 + Foto Profil + Perbaikan Audit v3.1
+     * DASHBOARD KEGIATAN HARIAN — FRONTEND v3.2.0 (CLEAN 60FPS & PWA)
+     * Sinkron penuh dengan Code.gs v2.0.0 + Foto Profil + Animasi Native GPU
      * ============================================================================
      */
     const API_URL = "https://script.google.com/macros/s/AKfycbxZlOXn2LXhFq9nIbc1LY6EjgzEa2k1yINxNG5kW4Jb5KVPCIHdq-mIAkcQ0Q08BLH6XQ/exec";
@@ -3092,6 +3101,8 @@
       CACHE: "dm2027_bootstrap_cache_v31",
       SYNC_QUEUE: "dm2027_sync_queue"
     };
+
+    const TAB_ORDER = { beranda: 0, pustaka: 1, analisa: 2 };
 
     const TIME_BLOCKS = [
       { id: "Dini Hari & Shubuh", short: "Shubuh" },
@@ -3141,6 +3152,7 @@
 
       activeDate: "",
       activeBlock: null,
+      lastBlockKey: "",
       analisaPeriode: "",
       selectedHeatmapDate: null,
       bookStatusFilter: "ALL",
@@ -3163,6 +3175,8 @@
       lastSyncText: "",
 
       openSheets: [],
+      sheetCloseTimers: {},
+      chartRenderTimer: null,
       navHistoryDepth: 0,
       tabHistoryPushed: false,
       programmaticBackCount: 0,
@@ -3174,14 +3188,16 @@
     };
 
     /* ========================================================================
-     * 1. INISIALISASI, FOTO PROFIL, THEME & HISTORY API ANTI-TUMPUK
+     * 1. INISIALISASI, ANIMASI NATIVE, SENTUHAN, PWA & BACK-NAVIGATION
      * ======================================================================== */
 
     document.addEventListener("DOMContentLoaded", () => {
       initProfilePhotos();
       applyThemeAndPalette(state.theme, state.palette);
       bindEvents();
+      initTouchFeedback();
       setupBackNavigation();
+      initServiceWorker();
 
       if (state.token) {
         showAppShell();
@@ -3223,6 +3239,67 @@
         }
       });
     });
+
+    function initServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      const register = () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      };
+      if (document.readyState === "complete") register();
+      else window.addEventListener("load", register);
+    }
+
+    function runAnim(el, cls) {
+      if (!el) return;
+      if (el._animEnd) {
+        el.removeEventListener("animationend", el._animEnd);
+        el._animEnd = null;
+      }
+      el.classList.remove("anim-in-right", "anim-in-left", "anim-pane");
+      void el.offsetWidth;
+      el.classList.add(cls);
+      const onEnd = (e) => {
+        if (e.target !== el) return;
+        el.classList.remove(cls);
+        el.removeEventListener("animationend", onEnd);
+        el._animEnd = null;
+      };
+      el._animEnd = onEnd;
+      el.addEventListener("animationend", onEnd);
+    }
+
+    function initTouchFeedback() {
+      let pressedEl = null;
+      let startX = 0;
+      let startY = 0;
+
+      const clearPressed = () => {
+        if (!pressedEl) return;
+        pressedEl.classList.remove("is-pressed");
+        pressedEl = null;
+      };
+
+      document.addEventListener("pointerdown", (e) => {
+        clearPressed();
+        const t = e.target.closest("button, .nav-item, .habit-info.clickable, .dinas-note-strip, .preset-chip, .palette-card, .hm-cell");
+        if (!t || t.disabled) return;
+        pressedEl = t;
+        startX = e.clientX;
+        startY = e.clientY;
+        t.classList.add("is-pressed");
+      }, { passive: true });
+
+      document.addEventListener("pointermove", (e) => {
+        if (!pressedEl) return;
+        if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+          clearPressed();
+        }
+      }, { passive: true });
+
+      window.addEventListener("pointerup", clearPressed, { passive: true });
+      window.addEventListener("pointercancel", clearPressed, { passive: true });
+      window.addEventListener("scroll", clearPressed, { passive: true, capture: true });
+    }
 
     function initProfilePhotos() {
       const lockScreen = document.getElementById("lock-screen");
@@ -3293,7 +3370,11 @@
     function openSheet(id) {
       const el = document.getElementById(id);
       if (!el) return;
-      el.classList.remove("hidden");
+      if (state.sheetCloseTimers[id]) {
+        clearTimeout(state.sheetCloseTimers[id]);
+        delete state.sheetCloseTimers[id];
+      }
+      el.classList.remove("closing", "hidden");
       if (!state.openSheets.includes(id)) {
         state.openSheets.push(id);
         pushNavState({ sheet: id });
@@ -3301,17 +3382,36 @@
       document.body.classList.add("modal-open");
     }
 
-    function closeSheet(id, fromPop = false) {
+    function closeSheet(id, fromPop = false, immediate = false) {
       const el = document.getElementById(id);
-      if (el) el.classList.add("hidden");
       const existed = state.openSheets.includes(id);
+
+      if (state.sheetCloseTimers[id]) {
+        clearTimeout(state.sheetCloseTimers[id]);
+        delete state.sheetCloseTimers[id];
+      }
+
+      if (!el || el.classList.contains("hidden") || immediate) {
+        if (el) el.classList.remove("closing");
+        if (el) el.classList.add("hidden");
+        state.openSheets = state.openSheets.filter((s) => s !== id);
+        if (state.openSheets.length === 0) document.body.classList.remove("modal-open");
+        if (existed && !fromPop) popNavStateProgrammatic();
+        return;
+      }
+
+      if (el.classList.contains("closing")) return;
+
+      el.classList.add("closing");
       state.openSheets = state.openSheets.filter((s) => s !== id);
-      if (state.openSheets.length === 0) {
-        document.body.classList.remove("modal-open");
-      }
-      if (existed && !fromPop) {
-        popNavStateProgrammatic();
-      }
+      if (state.openSheets.length === 0) document.body.classList.remove("modal-open");
+      if (existed && !fromPop) popNavStateProgrammatic();
+
+      state.sheetCloseTimers[id] = setTimeout(() => {
+        delete state.sheetCloseTimers[id];
+        el.classList.remove("closing");
+        if (!state.openSheets.includes(id)) el.classList.add("hidden");
+      }, 205);
     }
 
     function resolveAppName(cfg) {
@@ -3349,7 +3449,7 @@
       }
 
       if (state.activeTab === "analisa" && state.analyticsCache[state.analisaPeriode]) {
-        renderAnalyticsCharts(state.analyticsCache[state.analisaPeriode]);
+        scheduleChartRender(state.analyticsCache[state.analisaPeriode], 0);
       }
     }
 
@@ -3430,18 +3530,18 @@
 
       // Analisa Tabs & Actions
       document.querySelectorAll("[data-analisa-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => switchAnalisaTab(btn.dataset.analisaTab));
+        btn.addEventListener("click", () => switchAnalisaTab(btn.dataset.analisaTab, true));
       });
       document.getElementById("btn-print-pdf").addEventListener("click", handlePrintPdf);
       document.getElementById("btn-open-add-target").addEventListener("click", () => openTargetSheet(null));
 
       // Catat Cepat Sheet
       document.querySelectorAll("[data-catat-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => switchCatatTab(btn.dataset.catatTab));
+        btn.addEventListener("click", () => switchCatatTab(btn.dataset.catatTab, true));
       });
       document.getElementById("btn-catat-add-book").addEventListener("click", () => {
         state.returnToReadAfterAddBook = true;
-        closeSheet("sheet-catat");
+        closeSheet("sheet-catat", false, true);
         openBookSheet(null);
       });
       document.querySelectorAll("[data-read-preset]").forEach((btn) => {
@@ -3475,7 +3575,7 @@
 
       // Settings Sheet
       document.querySelectorAll("[data-set-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => switchSettingsTab(btn.dataset.setTab));
+        btn.addEventListener("click", () => switchSettingsTab(btn.dataset.setTab, true));
       });
       document.querySelectorAll("[data-palette-pick]").forEach((btn) => {
         btn.addEventListener("click", () => applyThemeAndPalette(state.theme, btn.dataset.palettePick));
@@ -3626,7 +3726,12 @@
     }
 
     function showLockScreen(msg = "", isError = true) {
-      state.openSheets.slice().forEach((id) => closeSheet(id, true));
+      clearTimeout(state.chartRenderTimer);
+      Object.keys(state.sheetCloseTimers).forEach((id) => {
+        clearTimeout(state.sheetCloseTimers[id]);
+        delete state.sheetCloseTimers[id];
+      });
+      state.openSheets.slice().forEach((id) => closeSheet(id, true, true));
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("lock-screen").classList.remove("hidden");
       const msgEl = document.getElementById("pin-error");
@@ -3668,7 +3773,7 @@
       renderMaskIcons();
       renderBeranda();
       if (state.activeTab === "analisa" && state.analyticsCache[state.analisaPeriode]) {
-        renderAnalyticsView(state.analyticsCache[state.analisaPeriode]);
+        renderAnalyticsView(state.analyticsCache[state.analisaPeriode], 0);
       }
       toast(state.maskSedekah ? "Nominal sedekah disensor" : "Nominal sedekah ditampilkan");
     }
@@ -3707,6 +3812,7 @@
       state.inFlightQueue = {};
       state.activeDate = "";
       state.activeBlock = null;
+      state.lastBlockKey = "";
       state.selectedHeatmapDate = null;
 
       document.getElementById("beranda-skeleton").classList.remove("hidden");
@@ -3898,7 +4004,7 @@
         if (manualClick) {
           state.analyticsCache = {};
           await fetchBootstrap(true);
-          if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true);
+          if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
         } else {
           setSyncStatus("ok");
         }
@@ -4138,7 +4244,7 @@
         if (nextP > maxMonth) return;
         state.analisaPeriode = nextP;
         renderPeriodBar();
-        loadAnalyticsForPeriod(state.analisaPeriode);
+        loadAnalyticsForPeriod(state.analisaPeriode, false, 0);
       } else {
         const target = shiftDateStr(state.activeDate, delta);
         if (target > state.bootstrap.today) return;
@@ -4153,7 +4259,7 @@
         if (state.analisaPeriode !== curM) {
           state.analisaPeriode = curM;
           renderPeriodBar();
-          loadAnalyticsForPeriod(curM);
+          loadAnalyticsForPeriod(curM, false, 0);
           toast("Kembali ke bulan berjalan");
         }
       } else {
@@ -4167,6 +4273,9 @@
     function switchTab(tab, fromPop = false) {
       if (state.activeTab === tab) return;
 
+      const prevIdx = TAB_ORDER[state.activeTab] ?? 0;
+      const nextIdx = TAB_ORDER[tab] ?? 0;
+
       if (!fromPop) {
         if (tab !== "beranda" && !state.tabHistoryPushed) {
           pushNavState({ tab });
@@ -4177,21 +4286,28 @@
         }
       }
 
+      clearTimeout(state.chartRenderTimer);
       state.activeTab = tab;
+
+      // Reset posisi gulir instan SEBELUM animasi geser agar tidak berbenturan
+      window.scrollTo(0, 0);
 
       document.querySelectorAll(".view-section").forEach((s) => s.classList.add("hidden"));
       const targetView = document.getElementById("view-" + tab);
-      if (targetView) targetView.classList.remove("hidden");
+      if (targetView) {
+        targetView.classList.remove("hidden");
+        runAnim(targetView, nextIdx >= prevIdx ? "anim-in-right" : "anim-in-left");
+      }
 
       document.querySelectorAll("[data-nav]").forEach((n) => {
         n.classList.toggle("active", n.dataset.nav === tab);
       });
 
       renderPeriodBar();
-      window.scrollTo({ top: 0, behavior: "smooth" });
 
       if (tab === "analisa" && state.bootstrap) {
-        loadAnalyticsForPeriod(state.analisaPeriode);
+        // Jeda penggambaran Chart.js 235ms agar animasi geser tab selesai mulus 60fps
+        loadAnalyticsForPeriod(state.analisaPeriode, false, 235);
       }
     }
 
@@ -4298,7 +4414,6 @@
       wrap.innerHTML = TIME_BLOCKS.map((blk, idx) => {
         const isAct = state.activeBlock === blk.id;
         const isNow = isToday && blk.id === curWib;
-        // Titik oranye hanya tampil untuk blok yang sudah lewat atau sedang berlangsung
         const isDue = !isToday || idx <= curIdx;
         const inc = (isDue && blk.id !== "ALL" && blk.id !== "Pengembangan Diri")
           ? countIncompleteInBlock(tgl, blk.id) : 0;
@@ -4313,6 +4428,7 @@
 
       wrap.querySelectorAll(".block-tab").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (state.activeBlock === btn.dataset.block) return;
           state.activeBlock = btn.dataset.block;
           renderBlockTabs();
           renderHabitList();
@@ -4349,11 +4465,16 @@
       const wrap = document.getElementById("habit-list-wrap");
       if (list.length === 0) {
         wrap.innerHTML = `<div class="card"><div class="empty-state">Tidak ada kebiasaan aktif pada blok waktu ini.</div></div>`;
-        return;
+      } else {
+        wrap.innerHTML = `<div class="habit-group-card">${list.map((h) => buildHabitRowHtml(h, logs[h.habit_id], hari, modeJadwal, tgl)).join("")}</div>`;
+        bindHabitRowEvents(wrap, tgl);
       }
 
-      wrap.innerHTML = `<div class="habit-group-card">${list.map((h) => buildHabitRowHtml(h, logs[h.habit_id], hari, modeJadwal, tgl)).join("")}</div>`;
-      bindHabitRowEvents(wrap, tgl);
+      const blockKey = `${tgl}|${state.activeBlock}`;
+      if (state.lastBlockKey && state.lastBlockKey !== blockKey) {
+        runAnim(wrap.firstElementChild, "anim-pane");
+      }
+      state.lastBlockKey = blockKey;
     }
 
     function buildHabitRowHtml(h, log, hari, modeJadwal, tgl) {
@@ -4799,12 +4920,16 @@
      * ======================================================================== */
 
     function switchPustakaTab(tab) {
+      if (state.pustakaTab === tab) return;
       state.pustakaTab = tab;
       document.querySelectorAll("[data-pustaka-tab]").forEach((b) =>
         b.classList.toggle("active", b.dataset.pustakaTab === tab)
       );
-      document.getElementById("pustaka-pane-buku").classList.toggle("hidden", tab !== "buku");
-      document.getElementById("pustaka-pane-faedah").classList.toggle("hidden", tab !== "faedah");
+      const bukuPane = document.getElementById("pustaka-pane-buku");
+      const faedahPane = document.getElementById("pustaka-pane-faedah");
+      bukuPane.classList.toggle("hidden", tab !== "buku");
+      faedahPane.classList.toggle("hidden", tab !== "faedah");
+      runAnim(tab === "buku" ? bukuPane : faedahPane, "anim-pane");
     }
 
     function renderPustakaBooks() {
@@ -4916,11 +5041,14 @@
     }
 
     /* ========================================================================
-     * 10. ANALISA, CHART.JS, TARGET BULANAN & EXPORT PDF
+     * 10. ANALISA, CHART.JS ANTI-PATAH, TARGET BULANAN & EXPORT PDF
      * ======================================================================== */
 
-    function switchAnalisaTab(tab) {
+    function switchAnalisaTab(tab, animate = false) {
+      const pane = document.getElementById("analisa-pane-" + tab);
+      const wasHidden = pane ? pane.classList.contains("hidden") : false;
       state.analisaTab = tab;
+
       document.querySelectorAll("[data-analisa-tab]").forEach((b) =>
         b.classList.toggle("active", b.dataset.analisaTab === tab)
       );
@@ -4928,14 +5056,20 @@
       document.getElementById("analisa-pane-target").classList.toggle("hidden", tab !== "target");
       document.getElementById("analisa-pane-tahunan").classList.toggle("hidden", tab !== "tahunan");
 
+      if (animate && wasHidden && pane) {
+        runAnim(pane, "anim-pane");
+      }
+
       if (state.analyticsCache[state.analisaPeriode]) {
-        renderAnalyticsCharts(state.analyticsCache[state.analisaPeriode]);
+        scheduleChartRender(state.analyticsCache[state.analisaPeriode], animate && wasHidden ? 210 : 0);
       }
     }
 
-    async function loadAnalyticsForPeriod(periode, force = false) {
+    async function loadAnalyticsForPeriod(periode, force = false, chartDelayMs = 0) {
       if (!force && state.analyticsCache[periode]) {
-        renderAnalyticsView(state.analyticsCache[periode]);
+        document.getElementById("analisa-skeleton").classList.add("hidden");
+        switchAnalisaTab(state.analisaTab, false);
+        renderAnalyticsView(state.analyticsCache[periode], chartDelayMs);
         return;
       }
 
@@ -4947,17 +5081,32 @@
       try {
         const data = await apiCall("getAnalytics", { periode });
         state.analyticsCache[periode] = data;
+        if (state.analisaPeriode !== periode) return;
         document.getElementById("analisa-skeleton").classList.add("hidden");
-        switchAnalisaTab(state.analisaTab);
-        renderAnalyticsView(data);
+        switchAnalisaTab(state.analisaTab, true);
+        renderAnalyticsView(data, 210);
       } catch (err) {
         document.getElementById("analisa-skeleton").classList.add("hidden");
-        switchAnalisaTab(state.analisaTab);
+        switchAnalisaTab(state.analisaTab, false);
         toast("Gagal memuat analisa: " + err.message);
       }
     }
 
-    function renderAnalyticsView(data) {
+    function scheduleChartRender(data, delayMs = 0) {
+      clearTimeout(state.chartRenderTimer);
+      if (state.activeTab !== "analisa") return;
+      if (delayMs > 0) {
+        state.chartRenderTimer = setTimeout(() => {
+          if (state.activeTab === "analisa") renderAnalyticsCharts(data);
+        }, delayMs);
+      } else {
+        requestAnimationFrame(() => {
+          if (state.activeTab === "analisa") renderAnalyticsCharts(data);
+        });
+      }
+    }
+
+    function renderAnalyticsView(data, chartDelayMs = 0) {
       const s = data.summary || {};
       const periodTxt = formatPeriodeLabel(data.periode);
 
@@ -5039,7 +5188,6 @@
         `).join("");
       }
 
-      // Evaluasi Mingguan (rapi, satuan eksplisit, format koma Indonesia)
       const w = data.weeklyReview || {};
       const includesToday = w.end === data.today;
       document.getElementById("weekly-range-label").textContent =
@@ -5083,7 +5231,7 @@
       `).join("");
       yWrap.innerHTML = `<div class="year-row head"><span>Bulan</span><span>Progres</span><span style="text-align:right">Disiplin</span><span style="text-align:right">Muroja'ah</span></div>` + yRows;
 
-      renderAnalyticsCharts(data);
+      scheduleChartRender(data, chartDelayMs);
     }
 
     function renderTargetList(targets) {
@@ -5160,6 +5308,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: { duration: 240 },
             scales: {
               y: { min: 0, max: 100, grid: { color: colBorder }, ticks: { color: colMuted, font: { size: 10 } } },
               x: { grid: { display: false }, ticks: { color: colMuted, font: { size: 10 } } }
@@ -5188,6 +5337,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: { duration: 240 },
             cutout: "66%",
             plugins: { legend: { position: "right", labels: { color: colMuted, boxWidth: 11, font: { size: 11 } } } }
           }
@@ -5220,6 +5370,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: { duration: 240 },
             scales: {
               y: { min: 0, max: 100, grid: { color: colBorder }, ticks: { color: colMuted, font: { size: 10 } } },
               x: { grid: { display: false }, ticks: { color: colMuted, font: { size: 10 } } }
@@ -5321,9 +5472,8 @@
 
     function openCatatSheet(tab = "baca", preselectBookId = null) {
       if (!state.bootstrap) return;
-      switchCatatTab(tab);
+      switchCatatTab(tab, false);
 
-      // Populate Buku
       const books = [...(state.bootstrap.books || [])];
       const order = { "Dibaca": 0, "Dijeda": 1, "Selesai": 2 };
       books.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
@@ -5337,14 +5487,12 @@
       }
       document.getElementById("catat-read-pages").value = "";
 
-      // Populate Kategori Faedah
       const cats = (state.bootstrap.config && state.bootstrap.config.kategori_faedah) || ["Refleksi Pribadi"];
       document.getElementById("catat-faedah-kat").innerHTML = cats
         .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
       document.getElementById("catat-faedah-isi").value = "";
       document.getElementById("catat-faedah-sumber").value = "";
 
-      // Populate Sedekah
       const { curSed } = getCurrentSedekahContext_();
       switchSedekahMode("add");
       document.getElementById("catat-sedekah-info").textContent =
@@ -5355,7 +5503,6 @@
       keuLink.classList.toggle("hidden", !keuUrl);
       if (keuUrl) keuLink.href = keuUrl;
 
-      // Populate Agenda
       document.getElementById("catat-agenda-judul").value = "";
       document.getElementById("catat-agenda-tipe").value = "harian";
       document.getElementById("catat-agenda-tenggat-wrap").classList.add("hidden");
@@ -5364,7 +5511,9 @@
       openSheet("sheet-catat");
     }
 
-    function switchCatatTab(tab) {
+    function switchCatatTab(tab, animate = false) {
+      const pane = document.getElementById("catat-pane-" + tab);
+      const wasHidden = pane ? pane.classList.contains("hidden") : false;
       state.catatTab = tab;
       document.querySelectorAll("[data-catat-tab]").forEach((b) =>
         b.classList.toggle("active", b.dataset.catatTab === tab)
@@ -5372,6 +5521,7 @@
       ["baca", "faedah", "sedekah", "agenda"].forEach((p) => {
         document.getElementById("catat-pane-" + p).classList.toggle("hidden", p !== tab);
       });
+      if (animate && wasHidden && pane) runAnim(pane, "anim-pane");
     }
 
     async function handleCatatReadSubmit(e) {
@@ -5792,10 +5942,13 @@
       renderQuickLinks();
       applyThemeAndPalette(state.theme, state.palette);
       renderMaskIcons();
+      switchSettingsTab(state.settingsTab, false);
       openSheet("sheet-settings");
     }
 
-    function switchSettingsTab(tab) {
+    function switchSettingsTab(tab, animate = false) {
+      const pane = document.getElementById("set-pane-" + tab);
+      const wasHidden = pane ? pane.classList.contains("hidden") : false;
       state.settingsTab = tab;
       document.querySelectorAll("[data-set-tab]").forEach((b) =>
         b.classList.toggle("active", b.dataset.setTab === tab)
@@ -5803,6 +5956,7 @@
       ["tampilan", "kebiasaan", "jadwal", "sistem"].forEach((p) => {
         document.getElementById("set-pane-" + p).classList.toggle("hidden", p !== tab);
       });
+      if (animate && wasHidden && pane) runAnim(pane, "anim-pane");
     }
 
     function renderSettingsChips() {
@@ -6252,159 +6406,6 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
-  /* === UPGRADE v3.1.1 (FINAL): ANIMASI TRANSISI, SENTUH & PWA === */
-    (function initMotionAndPwa() {
-      const TAB_ORDER = { beranda: 0, pustaka: 1, analisa: 2 };
-      const sheetCloseTimers = {};
-
-      function runAnim(el, cls) {
-        if (!el) return;
-        if (el._animEnd) {
-          el.removeEventListener("animationend", el._animEnd);
-          el._animEnd = null;
-        }
-        el.classList.remove("slide-from-right", "slide-from-left", "pane-anim");
-        void el.offsetWidth;
-        el.classList.add(cls);
-        const onEnd = (e) => {
-          if (e.target !== el) return;
-          el.classList.remove(cls);
-          el.removeEventListener("animationend", onEnd);
-          el._animEnd = null;
-        };
-        el._animEnd = onEnd;
-        el.addEventListener("animationend", onEnd);
-      }
-
-      const _origSwitchTab = switchTab;
-      switchTab = function(tab, fromPop = false) {
-        if (state.activeTab === tab) return;
-        const prevIdx = TAB_ORDER[state.activeTab] ?? 0;
-        const nextIdx = TAB_ORDER[tab] ?? 0;
-        _origSwitchTab(tab, fromPop);
-        runAnim(document.getElementById("view-" + tab), nextIdx >= prevIdx ? "slide-from-right" : "slide-from-left");
-      };
-
-      const _origOpenSheet = openSheet;
-      openSheet = function(id) {
-        if (sheetCloseTimers[id]) {
-          clearTimeout(sheetCloseTimers[id]);
-          delete sheetCloseTimers[id];
-        }
-        const el = document.getElementById(id);
-        if (el) el.classList.remove("closing");
-        _origOpenSheet(id);
-      };
-
-      const _origCloseSheet = closeSheet;
-      closeSheet = function(id, fromPop = false) {
-        const el = document.getElementById(id);
-        if (!el || el.classList.contains("hidden")) {
-          if (sheetCloseTimers[id]) {
-            clearTimeout(sheetCloseTimers[id]);
-            delete sheetCloseTimers[id];
-          }
-          if (el) el.classList.remove("closing");
-          _origCloseSheet(id, fromPop);
-          return;
-        }
-        if (el.classList.contains("closing")) return;
-
-        el.classList.add("closing");
-        const existed = state.openSheets.includes(id);
-        state.openSheets = state.openSheets.filter((s) => s !== id);
-        if (state.openSheets.length === 0) document.body.classList.remove("modal-open");
-        if (existed && !fromPop) popNavStateProgrammatic();
-
-        sheetCloseTimers[id] = setTimeout(() => {
-          delete sheetCloseTimers[id];
-          el.classList.remove("closing");
-          if (!state.openSheets.includes(id)) el.classList.add("hidden");
-        }, 215);
-      };
-
-      const _origShowLock = showLockScreen;
-      showLockScreen = function(msg = "", isError = true) {
-        Object.keys(sheetCloseTimers).forEach((id) => {
-          clearTimeout(sheetCloseTimers[id]);
-          delete sheetCloseTimers[id];
-        });
-        state.openSheets.slice().forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) {
-            el.classList.remove("closing");
-            el.classList.add("hidden");
-          }
-        });
-        state.openSheets = [];
-        document.body.classList.remove("modal-open");
-        _origShowLock(msg, isError);
-      };
-
-      function wrapSubTab(origFn, panePrefix) {
-        return function(tab) {
-          const pane = document.getElementById(panePrefix + tab);
-          const wasHidden = pane ? pane.classList.contains("hidden") : false;
-          origFn(tab);
-          if (wasHidden && pane && !pane.classList.contains("hidden")) {
-            runAnim(pane, "pane-anim");
-          }
-        };
-      }
-
-      switchPustakaTab = wrapSubTab(switchPustakaTab, "pustaka-pane-");
-      switchAnalisaTab = wrapSubTab(switchAnalisaTab, "analisa-pane-");
-      switchCatatTab = wrapSubTab(switchCatatTab, "catat-pane-");
-      switchSettingsTab = wrapSubTab(switchSettingsTab, "set-pane-");
-
-      let _lastBlockKey = "";
-      const _origRenderHabits = renderHabitList;
-      renderHabitList = function() {
-        _origRenderHabits();
-        const key = (state.activeDate || "") + "|" + (state.activeBlock || "");
-        if (key !== _lastBlockKey) {
-          _lastBlockKey = key;
-          runAnim(document.querySelector("#habit-list-wrap > *"), "pane-anim");
-        }
-      };
-
-      // Efek sentuh tanpa kebocoran listener & otomatis batal saat layar digulir
-      let pressedEl = null;
-      let startX = 0, startY = 0;
-
-      function clearPressed() {
-        if (!pressedEl) return;
-        pressedEl.classList.remove("is-pressed");
-        pressedEl = null;
-      }
-
-      document.addEventListener("pointerdown", (e) => {
-        clearPressed();
-        const t = e.target.closest("button, .nav-item, .habit-info.clickable, .dinas-note-strip, .preset-chip, .palette-card, .hm-cell");
-        if (!t || t.disabled) return;
-        pressedEl = t;
-        startX = e.clientX;
-        startY = e.clientY;
-        t.classList.add("is-pressed");
-      }, { passive: true });
-
-      document.addEventListener("pointermove", (e) => {
-        if (!pressedEl) return;
-        if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
-          clearPressed();
-        }
-      }, { passive: true });
-
-      window.addEventListener("pointerup", clearPressed, { passive: true });
-      window.addEventListener("pointercancel", clearPressed, { passive: true });
-      window.addEventListener("scroll", clearPressed, { passive: true, capture: true });
-
-      if ("serviceWorker" in navigator) {
-        const regSw = () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
-        if (document.readyState === "complete") regSw();
-        else window.addEventListener("load", regSw);
-      }
-    })();
   </script>
 </body>
 </html>
