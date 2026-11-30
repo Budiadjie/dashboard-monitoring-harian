@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F5F6F3" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Mutaba'ah Harian</title>
+  <title>Dashboard Kegiatan Harian</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -40,6 +40,9 @@
       --hero-border: rgba(255, 255, 255, 0.08);
       --hero-accent: #4ADE80;
 
+      --lock-scrim: linear-gradient(160deg, rgba(13, 41, 26, 0.56) 0%, rgba(20, 26, 21, 0.44) 100%);
+      --lock-card-glass: rgba(255, 255, 255, 0.88);
+
       --ok: #15803D;
       --ok-bg: #E8F7EE;
       --warn: #B45309;
@@ -52,7 +55,7 @@
       --glass: rgba(245, 246, 243, 0.88);
       --shadow-xs: 0 1px 2px rgba(15, 23, 18, 0.04);
       --shadow-sm: 0 4px 16px rgba(15, 23, 18, 0.05);
-      --shadow-md: 0 10px 28px rgba(15, 23, 18, 0.09);
+      --shadow-md: 0 12px 32px rgba(15, 23, 18, 0.14);
       --shadow-nav: 0 -6px 24px rgba(15, 23, 18, 0.06);
       --shadow-fab: 0 8px 20px rgba(22, 121, 59, 0.34);
 
@@ -84,6 +87,7 @@
       --hero-bg: linear-gradient(145deg, #16171C 0%, #262933 58%, #131418 100%);
       --hero-border: rgba(243, 198, 95, 0.18);
       --hero-accent: #F3C65F;
+      --lock-scrim: linear-gradient(160deg, rgba(22, 23, 28, 0.62) 0%, rgba(38, 41, 51, 0.48) 100%);
       --glass: rgba(246, 245, 242, 0.88);
       --shadow-fab: 0 8px 20px rgba(183, 121, 31, 0.32);
     }
@@ -109,11 +113,12 @@
       --hero-bg: linear-gradient(145deg, #0D172B 0%, #1B3660 58%, #0F2142 100%);
       --hero-border: rgba(96, 165, 250, 0.16);
       --hero-accent: #60A5FA;
+      --lock-scrim: linear-gradient(160deg, rgba(13, 23, 43, 0.6) 0%, rgba(27, 54, 96, 0.46) 100%);
       --glass: rgba(244, 246, 250, 0.88);
       --shadow-fab: 0 8px 20px rgba(37, 99, 235, 0.32);
     }
 
-    /* ================= DARK MODE OVERRIDES (TETAP AMAN SEMUA PALET) ================= */
+    /* ================= DARK MODE OVERRIDES ================= */
     [data-theme="dark"] {
       --bg: #0D1116;
       --surface: #151B23;
@@ -123,6 +128,9 @@
       --text: #F1F5F9;
       --text-2: #CBD5E1;
       --muted: #8B98A9;
+
+      --lock-scrim: linear-gradient(160deg, rgba(9, 13, 18, 0.72) 0%, rgba(13, 17, 22, 0.66) 100%);
+      --lock-card-glass: rgba(21, 27, 35, 0.84);
 
       --ok: #4ADE80;
       --ok-bg: rgba(34, 197, 94, 0.14);
@@ -136,7 +144,7 @@
       --glass: rgba(13, 17, 22, 0.88);
       --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.26);
       --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.44);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.5);
       --shadow-nav: 0 -6px 24px rgba(0, 0, 0, 0.34);
     }
 
@@ -178,10 +186,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      scroll-behavior: smooth;
-      background: var(--bg);
-    }
+    html { scroll-behavior: smooth; background: var(--bg); }
 
     body {
       margin: 0;
@@ -195,9 +200,7 @@
       transition: background-color 0.22s ease, color 0.22s ease;
     }
 
-    body.modal-open {
-      overflow: hidden;
-    }
+    body.modal-open { overflow: hidden; }
 
     button, a, input, select, textarea {
       font-family: inherit;
@@ -209,11 +212,7 @@
       outline-offset: 2px;
     }
 
-    svg {
-      display: inline-block;
-      vertical-align: middle;
-      flex-shrink: 0;
-    }
+    svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
     .mono {
       font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -240,9 +239,10 @@
     .mb-12 { margin-bottom: 12px; }
 
     /* ========================================================================
-     * 3. LAYAR KUNCI PIN
+     * 3. LAYAR KUNCI PIN + AVATAR PROFIL & BACKGROUND BURAM HALUS
      * ======================================================================== */
     .lock-screen {
+      position: relative;
       min-height: 100vh;
       min-height: 100dvh;
       display: flex;
@@ -250,38 +250,110 @@
       justify-content: center;
       padding: 20px;
       background: var(--bg);
+      overflow: hidden;
     }
 
-    .lock-card {
+    .lock-bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .lock-bg-img {
       width: 100%;
-      max-width: 390px;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      filter: blur(20px) saturate(1.15);
+      transform: scale(1.14);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .lock-screen.has-photo .lock-bg-img { opacity: 1; }
+
+    .lock-bg-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: var(--lock-scrim);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .lock-screen.has-photo .lock-bg-scrim { opacity: 1; }
+
+    .lock-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 386px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 32px 24px 26px;
+      border-radius: 28px;
+      padding: 30px 24px 26px;
       text-align: center;
       box-shadow: var(--shadow-md);
       animation: fadeSlideIn 0.28s var(--ease);
     }
 
-    .lock-brand-icon {
-      width: 58px;
-      height: 58px;
-      border-radius: 18px;
-      background: var(--primary);
-      color: var(--primary-fg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
+    .lock-screen.has-photo .lock-card {
+      background: var(--lock-card-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .lock-avatar-ring {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      padding: 3px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--hero-accent) 100%);
       box-shadow: var(--shadow-fab);
     }
 
+    .lock-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-fg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 2px solid var(--surface);
+    }
+
+    .avatar-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: none;
+    }
+
+    .avatar-photo.loaded { display: block; }
+    .avatar-photo.loaded + .avatar-fallback { display: none; }
+
     .lock-card h1 {
       margin: 0 0 6px;
-      font-size: 1.35rem;
+      font-size: 1.28rem;
       font-weight: 800;
       letter-spacing: -0.02em;
+    }
+
+    .lock-sub {
+      margin: 0 auto;
+      max-width: 260px;
+      color: var(--muted);
+      font-size: 0.8rem;
     }
 
     .pin-input {
@@ -312,7 +384,7 @@
       align-items: center;
       justify-content: space-between;
       margin: 14px 0 20px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       color: var(--text-2);
     }
 
@@ -344,7 +416,7 @@
 
     .error-text {
       color: var(--danger);
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
       margin-top: 12px;
       background: var(--danger-bg);
@@ -352,8 +424,18 @@
       border-radius: 11px;
     }
 
+    .info-text {
+      color: var(--ok);
+      font-size: 0.81rem;
+      font-weight: 600;
+      margin-top: 12px;
+      background: var(--ok-bg);
+      padding: 9px 12px;
+      border-radius: 11px;
+    }
+
     /* ========================================================================
-     * 4. APP SHELL, GLASS HEADER & PERIOD SWITCHER
+     * 4. APP SHELL, COMPACT GLASS HEADER & PERIOD SWITCHER
      * ======================================================================== */
     .app-shell {
       max-width: 540px;
@@ -371,40 +453,51 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px 10px;
+      padding: 11px 14px 10px;
     }
 
     .topbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand-cluster {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       min-width: 0;
+      flex: 1;
     }
 
     .brand-avatar {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      background: var(--primary);
-      color: var(--primary-fg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      padding: 2px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--hero-accent) 100%);
       flex-shrink: 0;
       box-shadow: 0 3px 10px var(--primary-ring);
     }
 
-    .brand-texts { min-width: 0; }
+    .brand-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-fg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--surface);
+    }
+
+    .brand-texts { min-width: 0; flex: 1; }
 
     .greeting-title {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       white-space: nowrap;
@@ -415,8 +508,8 @@
     .sync-subtitle {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.74rem;
+      gap: 6px;
+      font-size: 0.72rem;
       color: var(--muted);
       margin-top: 1px;
       white-space: nowrap;
@@ -424,14 +517,9 @@
       text-overflow: ellipsis;
     }
 
-    .sync-app-name {
-      color: var(--primary);
-      font-weight: 700;
-    }
-
     .sync-dot-inline {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--ok);
       flex-shrink: 0;
@@ -443,13 +531,13 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .circle-btn {
-      width: 36px;
-      height: 36px;
+      width: 33px;
+      height: 33px;
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -470,9 +558,9 @@
 
     .spin svg { animation: spin360 0.8s linear infinite; }
 
-    /* Period Switcher Bar (<  Senin, 30 Nov 2026  >) */
+    /* Period Switcher Bar */
     .period-bar {
-      margin-top: 10px;
+      margin-top: 9px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -532,13 +620,8 @@
     /* ========================================================================
      * 5. MAIN CONTAINER, ANIMASI, EMPTY STATE & SKELETON SHIMMER
      * ======================================================================== */
-    .main-content {
-      padding: 14px 16px 20px;
-    }
-
-    .view-section {
-      animation: fadeSlideIn 0.24s var(--ease);
-    }
+    .main-content { padding: 14px 16px 20px; }
+    .view-section { animation: fadeSlideIn 0.24s var(--ease); }
 
     .card {
       background: var(--surface);
@@ -566,20 +649,9 @@
 
     .empty-state {
       text-align: center;
-      padding: 24px 14px;
+      padding: 22px 14px;
       color: var(--muted);
-    }
-
-    .empty-state-ico {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--surface-2);
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 8px;
+      font-size: 0.84rem;
     }
 
     .skeleton-box {
@@ -589,12 +661,12 @@
       border-radius: 18px;
     }
 
-    .skel-hero { height: 182px; margin-bottom: 14px; border-radius: 24px; }
+    .skel-hero { height: 188px; margin-bottom: 14px; border-radius: 24px; }
     .skel-card { height: 132px; margin-bottom: 14px; border-radius: 22px; }
     .skel-row { height: 68px; margin-bottom: 10px; border-radius: 16px; }
 
     /* ========================================================================
-     * 6. HERO CARD & RINGKASAN HARIAN (BERANDA)
+     * 6. HERO CARD (SUB-KARTU SEJAJAR) & RINGKASAN HARIAN
      * ======================================================================== */
     .hero-card {
       background: var(--hero-bg);
@@ -689,21 +761,36 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 15px;
       padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 78px;
+      min-width: 0;
     }
 
     .hero-sublabel {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       font-size: 0.71rem;
+      font-weight: 600;
       color: rgba(255, 255, 255, 0.74);
-      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .hero-subval {
-      font-size: 1.02rem;
+      font-size: 1.12rem;
       font-weight: 800;
       color: #FFFFFF;
+      margin: 3px 0 2px;
+      line-height: 1.2;
+    }
+
+    .hero-subcap {
+      font-size: 0.69rem;
+      color: rgba(255, 255, 255, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Ringkasan Harian Trio */
@@ -750,27 +837,12 @@
       margin-bottom: 12px;
     }
 
-    .stat-tile {
-      border-radius: 15px;
-      padding: 11px 10px;
-      text-align: center;
-    }
-
+    .stat-tile { border-radius: 15px; padding: 11px 8px; text-align: center; }
     .stat-tile.t-ok { background: var(--ok-bg); color: var(--ok); }
     .stat-tile.t-danger { background: var(--danger-bg); color: var(--danger); }
     .stat-tile.t-info { background: var(--info-bg); color: var(--info); }
-
-    .stat-tile-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      opacity: 0.9;
-    }
-
-    .stat-tile-num {
-      font-size: 1.15rem;
-      font-weight: 800;
-      margin-top: 2px;
-    }
+    .stat-tile-label { font-size: 0.7rem; font-weight: 700; opacity: 0.9; }
+    .stat-tile-num { font-size: 1.15rem; font-weight: 800; margin-top: 2px; }
 
     .progress-track {
       width: 100%;
@@ -834,11 +906,7 @@
 
     .block-tabs-wrap::-webkit-scrollbar { display: none; }
 
-    .block-tabs {
-      display: inline-flex;
-      gap: 7px;
-      padding: 2px 0 4px;
-    }
+    .block-tabs { display: inline-flex; gap: 7px; padding: 2px 0 4px; }
 
     .block-tab {
       border: 1px solid var(--border);
@@ -879,11 +947,7 @@
       margin: 2px 2px 10px;
     }
 
-    .section-head h2 {
-      margin: 0;
-      font-size: 0.96rem;
-      font-weight: 800;
-    }
+    .section-head h2 { margin: 0; font-size: 0.96rem; font-weight: 800; }
 
     .habit-group-card {
       background: var(--surface);
@@ -905,11 +969,7 @@
     .habit-row.is-dinas { background: var(--info-bg); }
     .habit-row.is-off { opacity: 0.56; }
 
-    .habit-main {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .habit-main { display: flex; align-items: center; gap: 12px; }
 
     .habit-ico {
       width: 40px;
@@ -928,20 +988,9 @@
     .habit-ico.ico-ilmu { background: var(--warn-bg); color: var(--warn); }
     .habit-ico.ico-amal { background: var(--danger-bg); color: var(--danger); }
 
-    .habit-info {
-      flex: 1;
-      min-width: 0;
-    }
-
+    .habit-info { flex: 1; min-width: 0; }
     .habit-info.clickable { cursor: pointer; }
-
-    .habit-name {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.3;
-    }
-
+    .habit-name { font-size: 0.9rem; font-weight: 700; color: var(--text); line-height: 1.3; }
     .habit-meta {
       font-size: 0.72rem;
       color: var(--muted);
@@ -952,19 +1001,9 @@
       flex-wrap: wrap;
     }
 
-    .tier-pill {
-      font-weight: 700;
-      color: var(--text-2);
-    }
+    .tier-pill { font-weight: 700; color: var(--text-2); }
+    .habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    .habit-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    /* Tactile Check Circle */
     .check-circle {
       width: 34px;
       height: 34px;
@@ -980,7 +1019,6 @@
     }
 
     .check-circle:active { transform: scale(0.86); }
-
     .check-circle.checked {
       background: var(--primary);
       border-color: var(--primary);
@@ -1003,20 +1041,10 @@
     }
 
     .dinas-mini-btn:active { transform: scale(0.9); }
-    .dinas-mini-btn.active {
-      background: var(--info);
-      border-color: var(--info);
-      color: #FFFFFF;
-    }
+    .dinas-mini-btn.active { background: var(--info); border-color: var(--info); color: #FFFFFF; }
 
-    .habit-extra {
-      margin-top: 10px;
-      padding-left: 52px;
-    }
-
-    @media (max-width: 380px) {
-      .habit-extra { padding-left: 0; }
-    }
+    .habit-extra { margin-top: 10px; padding-left: 52px; }
+    @media (max-width: 380px) { .habit-extra { padding-left: 0; } }
 
     .sholat-seg {
       display: grid;
@@ -1043,12 +1071,7 @@
     .sholat-opt.act-sendiri { background: #D97706; color: #FFFFFF; box-shadow: var(--shadow-xs); }
     .sholat-opt.act-lewat { background: var(--danger); color: #FFFFFF; box-shadow: var(--shadow-xs); }
 
-    .stepper-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .stepper-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .stepper-box {
       display: inline-flex;
@@ -1084,8 +1107,6 @@
       outline: none;
     }
 
-    .stepper-input:disabled { opacity: 0.55; }
-
     .quick-pill {
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -1095,6 +1116,7 @@
       font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.12s, background-color 0.15s;
     }
 
@@ -1125,7 +1147,6 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: transform 0.12s, border-color 0.15s;
     }
 
     .preset-chip:active { transform: scale(0.95); }
@@ -1142,17 +1163,8 @@
       padding: 12px 14px;
     }
 
-    .nominal-box:focus-within {
-      border-color: var(--primary);
-      background: var(--surface);
-    }
-
-    .nominal-prefix {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--muted);
-    }
-
+    .nominal-box:focus-within { border-color: var(--primary); background: var(--surface); }
+    .nominal-prefix { font-size: 1.15rem; font-weight: 800; color: var(--muted); }
     .nominal-input-lg {
       width: 100%;
       border: none;
@@ -1177,16 +1189,9 @@
       cursor: pointer;
     }
 
-    @media (max-width: 380px) {
-      .dinas-note-strip { margin-left: 0; }
-    }
+    @media (max-width: 380px) { .dinas-note-strip { margin-left: 0; } }
 
-    .sub-entries {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .sub-entries { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 
     .sub-entry {
       display: flex;
@@ -1200,7 +1205,7 @@
     }
 
     /* ========================================================================
-     * 8. AGENDA, HEATMAP, TARGET & 3 KEBIASAAN TERENDAH
+     * 8. AGENDA, HEATMAP, TARGET & EVALUASI MINGGUAN
      * ======================================================================== */
     .agenda-item {
       display: flex;
@@ -1214,15 +1219,7 @@
     }
 
     .agenda-item:last-child { margin-bottom: 0; }
-
-    .agenda-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      flex: 1;
-      min-width: 0;
-    }
-
+    .agenda-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
     .agenda-title { font-size: 0.86rem; font-weight: 700; }
     .agenda-title.done { text-decoration: line-through; color: var(--muted); }
 
@@ -1243,7 +1240,6 @@
     .tag-info { background: var(--info-bg); color: var(--info); }
     .tag-neutral { background: var(--surface-3); color: var(--text-2); }
 
-    /* Heatmap */
     .heatmap-weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -1255,12 +1251,7 @@
       color: var(--muted);
     }
 
-    .heatmap-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-    }
-
+    .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .hm-empty { aspect-ratio: 1; }
 
     .hm-cell {
@@ -1301,7 +1292,6 @@
       flex-wrap: wrap;
     }
 
-    /* Progress List Rows (ala Kontrol Target Anggaran) */
     .bar-row { margin-bottom: 14px; }
     .bar-row:last-child { margin-bottom: 0; }
 
@@ -1378,9 +1368,9 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.79rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      padding: 9px 6px;
+      padding: 9px 5px;
       border-radius: 11px;
       cursor: pointer;
       white-space: nowrap;
@@ -1399,7 +1389,6 @@
       box-shadow: var(--shadow-xs);
     }
 
-    /* Book Card with Left Accent Bar */
     .book-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1421,13 +1410,7 @@
       margin-bottom: 8px;
     }
 
-    .book-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
+    .book-actions { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
     .book-quote-preview {
       margin-top: 8px;
@@ -1452,15 +1435,8 @@
       box-shadow: var(--shadow-xs);
     }
 
-    .faedah-text {
-      font-size: 0.87rem;
-      color: var(--text);
-      margin: 8px 0 6px;
-      white-space: pre-line;
-      line-height: 1.5;
-    }
+    .faedah-text { font-size: 0.87rem; color: var(--text); margin: 8px 0 6px; white-space: pre-line; line-height: 1.5; }
 
-    /* Analisa PDF Banner */
     .pdf-banner {
       background: var(--hero-bg);
       color: #FFFFFF;
@@ -1490,17 +1466,12 @@
       gap: 6px;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.14s;
+      flex-shrink: 0;
     }
 
     .btn-pdf-white:active { transform: scale(0.95); }
 
-    .ratio-trio {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
-      margin-bottom: 14px;
-    }
+    .ratio-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
 
     .ratio-card {
       background: var(--surface);
@@ -1510,44 +1481,25 @@
       box-shadow: var(--shadow-xs);
     }
 
-    .ratio-val {
-      font-size: 1.24rem;
-      font-weight: 800;
-      color: var(--primary);
-      margin: 6px 0 3px;
-    }
+    .ratio-val { font-size: 1.22rem; font-weight: 800; color: var(--primary); margin: 6px 0 3px; }
 
-    .cumul-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-      margin-bottom: 14px;
-    }
+    .cumul-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 14px; }
 
     .cumul-box {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 12px 14px;
+      padding: 12px 13px;
       box-shadow: var(--shadow-xs);
     }
 
-    .cumul-val {
-      font-size: 1.08rem;
-      font-weight: 800;
-      margin-top: 4px;
-    }
+    .cumul-val { font-size: 1.04rem; font-weight: 800; margin-top: 4px; }
+    .eval-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; font-weight: 600; }
 
-    .chart-box {
-      position: relative;
-      height: 220px;
-      width: 100%;
-    }
-
+    .chart-box { position: relative; height: 220px; width: 100%; }
     .chart-box canvas { max-width: 100%; }
     .chart-box.donut { height: 210px; }
 
-    /* Search & Filter Chips */
     .search-wrap { position: relative; margin-bottom: 10px; }
     .search-wrap svg {
       position: absolute;
@@ -1594,22 +1546,12 @@
       cursor: pointer;
     }
 
-    .filter-chip.active {
-      background: var(--primary);
-      color: var(--primary-fg);
-      border-color: var(--primary);
-    }
+    .filter-chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
 
     /* ========================================================================
      * 10. FORM, BUTTONS & PALETTE CARDS
      * ======================================================================== */
-    .field-label {
-      display: block;
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
+    .field-label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
 
     .input, .textarea, .select {
       width: 100%;
@@ -1623,11 +1565,7 @@
       transition: border-color 0.18s, background-color 0.18s;
     }
 
-    .input:focus, .textarea:focus, .select:focus {
-      border-color: var(--primary);
-      background: var(--surface);
-    }
-
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--primary); background: var(--surface); }
     .form-stack { display: flex; flex-direction: column; gap: 11px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -1642,13 +1580,15 @@
       justify-content: center;
       gap: 7px;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: transform 0.14s var(--ease), opacity 0.15s, background-color 0.18s;
     }
 
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-sm { padding: 7px 12px; font-size: 0.77rem; border-radius: 11px; }
-    .btn-full { width: 100%; }
+    .btn-sm { padding: 8px 13px; font-size: 0.77rem; border-radius: 11px; }
+    .btn-full { width: 100%; white-space: normal; }
     .btn-primary { background: var(--primary); color: var(--primary-fg); }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
@@ -1669,12 +1609,7 @@
     .icon-action-btn:hover { background: var(--surface-3); color: var(--text); }
     .icon-action-btn.del:hover { color: var(--danger); background: var(--danger-bg); }
 
-    .palette-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
-      margin-bottom: 14px;
-    }
+    .palette-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
 
     .palette-card {
       border: 1.5px solid var(--border);
@@ -1686,24 +1621,14 @@
       transition: all 0.18s var(--ease);
     }
 
-    .palette-card.active {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
+    .palette-card.active { border-color: var(--primary); background: var(--primary-soft); }
     .palette-dots { display: flex; gap: 5px; margin-bottom: 8px; }
-    .p-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-    }
-
+    .p-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); }
     .palette-name { font-size: 0.82rem; font-weight: 800; color: var(--text); }
     .palette-desc { font-size: 0.67rem; color: var(--muted); margin-top: 2px; }
 
     /* ========================================================================
-     * 11. BOTTOM NAVIGATION 5-SLOT (TOMBOL + CATAT MENONJOL DI TENGAH)
+     * 11. BOTTOM NAVIGATION 5-SLOT
      * ======================================================================== */
     .bottom-nav {
       position: fixed;
@@ -1740,11 +1665,7 @@
     }
 
     .nav-item:active { transform: scale(0.93); }
-
-    .nav-item.active {
-      color: var(--primary);
-      background: var(--primary-soft);
-    }
+    .nav-item.active { color: var(--primary); background: var(--primary-soft); }
 
     .nav-center-slot {
       display: flex;
@@ -1785,9 +1706,7 @@
       justify-content: center;
     }
 
-    @media (min-width: 600px) {
-      .sheet-modal { align-items: center; padding: 16px; }
-    }
+    @media (min-width: 600px) { .sheet-modal { align-items: center; padding: 16px; } }
 
     .sheet-backdrop {
       position: absolute;
@@ -1815,38 +1734,13 @@
       overflow: hidden;
     }
 
-    @media (min-width: 600px) {
-      .sheet-box { border-radius: 24px; max-height: 86vh; }
-    }
+    @media (min-width: 600px) { .sheet-box { border-radius: 24px; max-height: 86vh; } }
 
-    .sheet-sticky-top {
-      padding: 12px 18px 0;
-      flex-shrink: 0;
-      background: var(--surface);
-    }
+    .sheet-sticky-top { padding: 12px 18px 0; flex-shrink: 0; background: var(--surface); }
+    .sheet-body { padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+    .sheet-handle { width: 42px; height: 4px; border-radius: var(--r-pill); background: var(--border); margin: 0 auto 14px; }
 
-    .sheet-body {
-      padding: 2px 18px calc(20px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-
-    .sheet-handle {
-      width: 42px;
-      height: 4px;
-      border-radius: var(--r-pill);
-      background: var(--border);
-      margin: 0 auto 14px;
-    }
-
-    .sheet-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .sheet-head h3 { margin: 0; font-size: 1.04rem; font-weight: 800; }
 
     .sheet-close {
@@ -1862,12 +1756,7 @@
       cursor: pointer;
     }
 
-    .sheet-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 
     .sheet-footer-dual {
       display: grid;
@@ -1903,12 +1792,7 @@
 
     .habit-mgr-row.archived { opacity: 0.58; }
 
-    .tag-editor-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .tag-editor-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 
     .removable-chip {
       display: inline-flex;
@@ -1922,15 +1806,7 @@
       font-weight: 700;
     }
 
-    .removable-chip button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 0;
-      font-size: 0.85rem;
-      line-height: 1;
-    }
+    .removable-chip button { border: none; background: transparent; color: var(--muted); cursor: pointer; padding: 0; font-size: 0.85rem; line-height: 1; }
 
     .toast {
       position: fixed;
@@ -1950,41 +1826,18 @@
       animation: fadeSlideIn 0.2s var(--ease);
     }
 
-    [data-theme="dark"] .toast {
-      background: #F1F5F9;
-      color: #0F172A;
-    }
+    [data-theme="dark"] .toast { background: #F1F5F9; color: #0F172A; }
 
     /* ========================================================================
      * 13. KEYFRAMES & REDUCED MOTION
      * ======================================================================== */
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes sheetUp {
-      from { opacity: 0; transform: translateY(36px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes popCheck {
-      0% { transform: scale(0.75); }
-      55% { transform: scale(1.14); }
-      100% { transform: scale(1); }
-    }
-
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes sheetUp { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popCheck { 0% { transform: scale(0.75); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
     @keyframes spin360 { to { transform: rotate(360deg); } }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -1997,10 +1850,7 @@
 
     @media print {
       @page { size: A4 portrait; margin: 14mm; }
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { background: #FFFFFF !important; color: #111827 !important; }
       #lock-screen, #app-shell, .sheet-modal, #toast { display: none !important; }
       #print-report-root {
@@ -2020,18 +1870,8 @@
       }
       .pr-header h1 { margin: 0; font-size: 17px; color: #0F172A; }
       .pr-sub { color: #475569; font-size: 10.5px; margin-top: 2px; }
-      .pr-kpis {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-        margin-bottom: 14px;
-      }
-      .pr-kpi {
-        border: 1px solid #CBD5E1;
-        border-radius: 8px;
-        padding: 8px 10px;
-        background: #F8FAFC;
-      }
+      .pr-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+      .pr-kpi { border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px; background: #F8FAFC; }
       .pr-kpi-lbl { font-size: 9px; text-transform: uppercase; color: #64748B; font-weight: 700; }
       .pr-kpi-val { font-size: 15px; font-weight: 800; color: #0F172A; margin-top: 2px; }
       .pr-sec-title {
@@ -2043,21 +1883,9 @@
         margin: 12px 0 6px;
         page-break-after: avoid;
       }
-      .pr-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 10px;
-      }
-      .pr-table th, .pr-table td {
-        border: 1px solid #CBD5E1;
-        padding: 5px 7px;
-        text-align: left;
-      }
-      .pr-table th {
-        background: #F1F5F9;
-        font-weight: 700;
-        font-size: 10px;
-      }
+      .pr-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+      .pr-table th, .pr-table td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; }
+      .pr-table th { background: #F1F5F9; font-weight: 700; font-size: 10px; }
       .pr-foot {
         margin-top: 14px;
         padding-top: 8px;
@@ -2073,14 +1901,31 @@
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
 <body>
 
-  <!-- ================= LAYAR KUNCI PIN ================= -->
+  <!-- ================= LAYAR KUNCI PIN + LATAR BURAM FOTO ================= -->
   <section id="lock-screen" class="lock-screen">
+    <div class="lock-bg-layer" aria-hidden="true">
+      <img id="lock-bg-photo" class="lock-bg-img" src="./profil.jpg" alt="" style="object-position:center 45%" />
+    </div>
+    <div class="lock-bg-scrim" aria-hidden="true"></div>
+
     <div class="lock-card">
-      <div class="lock-brand-icon" aria-hidden="true">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <div class="lock-avatar-ring">
+        <div class="lock-avatar-inner">
+          <img
+            id="lock-avatar-img"
+            class="avatar-photo"
+            src="./profil.jpg"
+            alt="Foto Profil"
+            style="object-position:50% 50%;transform:scale(1.68);transform-origin:49% 51%"
+          />
+          <span class="avatar-fallback" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+        </div>
       </div>
-      <h1 id="lock-app-title">Mutaba'ah Harian</h1>
-      <p class="muted-sm">Masukkan PIN untuk membuka catatan pribadi Anda.</p>
+
+      <h1 id="lock-app-title">Dashboard Kegiatan Harian</h1>
+      <p class="lock-sub">Masukkan PIN untuk mengakses catatan kegiatan pribadi Anda.</p>
 
       <form id="pin-form" autocomplete="off">
         <input
@@ -2120,14 +1965,23 @@
     <header class="topbar-wrap">
       <div class="topbar-row">
         <div class="brand-cluster">
-          <div class="brand-avatar" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <div class="brand-avatar">
+            <div class="brand-avatar-inner">
+              <img
+                id="header-avatar-img"
+                class="avatar-photo"
+                src="./profil.jpg"
+                alt="Foto Profil"
+                style="object-position:50% 50%;transform:scale(1.68);transform-origin:49% 51%"
+              />
+              <span class="avatar-fallback" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+            </div>
           </div>
           <div class="brand-texts">
             <div id="greeting-title" class="greeting-title">Selamat Pagi, Budhi</div>
             <div class="sync-subtitle">
-              <span id="header-app-name" class="sync-app-name">Mutaba'ah Harian</span>
-              <span>•</span>
               <span id="sync-dot" class="sync-dot-inline busy"></span>
               <span id="sync-label">Memuat...</span>
             </div>
@@ -2136,16 +1990,16 @@
 
         <div class="topbar-actions">
           <button type="button" id="btn-theme" class="circle-btn" title="Ganti Mode Gelap/Terang" aria-label="Ganti Tema">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
           <button type="button" id="btn-mask" class="circle-btn" title="Sensor Nominal Sedekah" aria-label="Sensor Nominal">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
           <button type="button" id="btn-quick-lock" class="circle-btn" title="Kunci Aplikasi" aria-label="Kunci Aplikasi">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </button>
           <button type="button" id="btn-sync-now" class="circle-btn" title="Sinkronkan Data" aria-label="Sinkronkan">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
         </div>
       </div>
@@ -2183,7 +2037,7 @@
           <div class="skeleton-box skel-row"></div>
         </div>
 
-        <!-- Error State (jika gagal koneksi tanpa cache) -->
+        <!-- Error State -->
         <div id="beranda-error" class="card hidden">
           <div class="empty-state">
             <p id="beranda-error-msg" class="error-text" style="margin-top:0">Gagal terhubung ke server.</p>
@@ -2200,7 +2054,7 @@
             <span style="white-space:nowrap">Lengkapi →</span>
           </button>
 
-          <!-- HERO CARD SKOR DISIPLIN -->
+          <!-- HERO CARD SKOR DISIPLIN (2 SUB-KARTU SEJAJAR) -->
           <div class="hero-card">
             <div class="hero-top">
               <span class="hero-kicker">Skor Disiplin Harian</span>
@@ -2215,18 +2069,14 @@
             </div>
             <div class="hero-subgrid">
               <div class="hero-subcard">
-                <div class="hero-sublabel">
-                  <span>Bobot Wajib</span>
-                  <span id="hero-bobot-pct" class="mono">0%</span>
-                </div>
+                <div class="hero-sublabel">Bobot Wajib</div>
                 <div id="hero-bobot" class="hero-subval mono">0 / 0</div>
+                <div id="hero-bobot-pct" class="hero-subcap mono">0% tercapai</div>
               </div>
               <div class="hero-subcard">
-                <div class="hero-sublabel">
-                  <span>Pengembangan</span>
-                  <span id="hero-dev-sub">0 hal</span>
-                </div>
+                <div class="hero-sublabel">Pengembangan Diri</div>
                 <div id="hero-dev" class="hero-subval mono">0%</div>
+                <div id="hero-dev-sub" class="hero-subcap">0 hal • 0 faedah</div>
               </div>
             </div>
           </div>
@@ -2282,7 +2132,7 @@
 
           <!-- CATATAN & REFLEKSI HARIAN -->
           <div class="card">
-            <label for="daily-note" id="daily-note-label" class="field-label">Catatan & Refleksi Hari Ini</label>
+            <label for="daily-note" id="daily-note-label" class="field-label">Catatan &amp; Refleksi Hari Ini</label>
             <textarea
               id="daily-note"
               class="textarea"
@@ -2316,7 +2166,7 @@
             <div id="heatmap-detail" class="heatmap-detail hidden"></div>
           </div>
 
-          <!-- 3 KEBIASAAN PALING TURUN -->
+          <!-- 3 KEBIASAAN PERLU PERHATIAN -->
           <div class="card">
             <div class="card-head">
               <h3 class="card-title">3 Kebiasaan Perlu Perhatian</h3>
@@ -2375,7 +2225,7 @@
       <section id="view-analisa" class="view-section hidden">
         <div class="seg-control">
           <button type="button" class="seg-btn active" data-analisa-tab="bulanan">Bulanan</button>
-          <button type="button" class="seg-btn" data-analisa-tab="target">Target &amp; 7 Hr</button>
+          <button type="button" class="seg-btn" data-analisa-tab="target">Target &amp; Mingguan</button>
           <button type="button" class="seg-btn" data-analisa-tab="tahunan">Tahunan</button>
         </div>
 
@@ -2480,13 +2330,13 @@
           </div>
         </div>
 
-        <!-- Sub-Pane 2: Target Bulanan & Review Mingguan -->
+        <!-- Sub-Pane 2: Target Bulanan & Evaluasi Mingguan -->
         <div id="analisa-pane-target" class="hidden">
           <div class="card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">Review 7 Hari Terakhir</h3>
-                <div id="weekly-range-label" class="muted-xs">Rentang 7 hari</div>
+                <h3 class="card-title">Evaluasi Mingguan</h3>
+                <div id="weekly-range-label" class="muted-xs">Periode 7 hari terakhir</div>
               </div>
             </div>
             <div id="weekly-review-box"></div>
@@ -2494,7 +2344,7 @@
 
           <div class="card">
             <div class="card-head">
-              <div>
+              <div style="min-width:0">
                 <h3 class="card-title">Kontrol Target Bulanan</h3>
                 <div class="muted-xs">Ketuk ikon pensil untuk memperbarui capaian</div>
               </div>
@@ -2528,7 +2378,7 @@
 
     </main>
 
-    <!-- NAVIGASI BAWAH 5-SLOT (STANDAR KAS PRIBADI) -->
+    <!-- NAVIGASI BAWAH 5-SLOT -->
     <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi Utama">
       <button type="button" class="nav-item active" data-nav="beranda">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -2624,11 +2474,15 @@
           </form>
         </div>
 
-        <!-- Pane Sedekah Harian -->
+        <!-- Pane Sedekah Harian (Dukung Mode Tambah & Ubah Total / Reset) -->
         <div id="catat-pane-sedekah" class="hidden">
+          <div class="seg-control soft" style="margin-bottom:10px">
+            <button type="button" class="seg-btn active" data-sedekah-mode="add">Tambah Nominal</button>
+            <button type="button" class="seg-btn" data-sedekah-mode="set">Ubah Total / Koreksi</button>
+          </div>
           <form id="catat-sedekah-form" class="form-stack">
             <div>
-              <span class="field-label">Tambah Nominal Sedekah</span>
+              <span id="catat-sedekah-label" class="field-label">Nominal Tambahan</span>
               <div class="nominal-box">
                 <span class="nominal-prefix">Rp</span>
                 <input type="number" id="catat-sedekah-nominal" class="nominal-input-lg" inputmode="numeric" min="0" step="500" placeholder="0" required />
@@ -2640,11 +2494,12 @@
               <button type="button" class="quick-pill" data-sedekah-add="10000">+10rb</button>
               <button type="button" class="quick-pill" data-sedekah-add="25000">+25rb</button>
               <button type="button" class="quick-pill" data-sedekah-add="50000">+50rb</button>
-              <button type="button" class="quick-pill" data-sedekah-reset="1" style="color:var(--danger)">Reset</button>
+              <button type="button" class="quick-pill" data-sedekah-clear="1" style="color:var(--danger)">Kosongkan</button>
             </div>
             <div id="catat-sedekah-info" class="muted-xs">Total tercatat tanggal aktif: Rp0</div>
             <a id="catat-keu-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm hidden" style="text-decoration:none">Buka Aplikasi Keuangan →</a>
             <button type="submit" id="btn-submit-catat-sedekah" class="btn btn-primary btn-full mt-4">Tambahkan ke Sedekah Hari Ini</button>
+            <button type="button" id="btn-reset-sedekah-zero" class="btn btn-danger-soft btn-sm btn-full">Reset Sedekah Tanggal Ini ke Rp0</button>
           </form>
         </div>
 
@@ -2674,7 +2529,7 @@
   </div>
 
   <!-- ====================================================================== -->
-  <!-- BOTTOM SHEET 2: PENGATURAN & KELOLA (4 TAB SEGMEN ALA KAS PRIBADI)     -->
+  <!-- BOTTOM SHEET 2: PENGATURAN & KELOLA (4 TAB SEGMEN)                     -->
   <!-- ====================================================================== -->
   <div id="sheet-settings" class="sheet-modal hidden" role="dialog" aria-modal="true">
     <div class="sheet-backdrop" data-close-sheet="sheet-settings"></div>
@@ -2732,7 +2587,7 @@
           <div class="grid-2 mb-12">
             <div>
               <label for="set-app-name" class="field-label">Nama Aplikasi</label>
-              <input type="text" id="set-app-name" class="input" placeholder="Mutaba'ah Harian" />
+              <input type="text" id="set-app-name" class="input" placeholder="Dashboard Kegiatan Harian" />
             </div>
             <div>
               <label for="set-user-name" class="field-label">Nama Sapaan</label>
@@ -3142,7 +2997,7 @@
   </div>
 
   <!-- ====================================================================== -->
-  <!-- BOTTOM SHEET 8: LOMPAT TANGGAL CEPAT (KLIK PIL TANGGAL HEADER)         -->
+  <!-- BOTTOM SHEET 8: LOMPAT TANGGAL CEPAT                                   -->
   <!-- ====================================================================== -->
   <div id="sheet-datepicker" class="sheet-modal hidden" role="dialog" aria-modal="true">
     <div class="sheet-backdrop" data-close-sheet="sheet-datepicker"></div>
@@ -3182,18 +3037,19 @@
   <script>
     /**
      * ============================================================================
-     * DASHBOARD MONITORING KEGIATAN HARIAN PRIBADI — FRONTEND v3.0.0
-     * Sinkron penuh dengan Code.gs v2.0.0 + UI/UX Standar Kas Pribadi
+     * DASHBOARD KEGIATAN HARIAN — FRONTEND v3.1.0
+     * Sinkron penuh dengan Code.gs v2.0.0 + Foto Profil + Perbaikan Audit v3.1
      * ============================================================================
      */
     const API_URL = "https://script.google.com/macros/s/AKfycbxZlOXn2LXhFq9nIbc1LY6EjgzEa2k1yINxNG5kW4Jb5KVPCIHdq-mIAkcQ0Q08BLH6XQ/exec";
+    const DEFAULT_APP_NAME = "Dashboard Kegiatan Harian";
 
     const STORAGE_KEYS = {
       TOKEN: "dm2027_token",
       THEME: "dm2027_theme",
       PALETTE: "dm2027_palette",
       MASK_SEDEKAH: "dm2027_mask_sedekah",
-      CACHE: "dm2027_bootstrap_cache_v3",
+      CACHE: "dm2027_bootstrap_cache_v31",
       SYNC_QUEUE: "dm2027_sync_queue"
     };
 
@@ -3215,10 +3071,10 @@
     const BULAN_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
     const ICONS = {
-      sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
-      moon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-      eye: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-      eyeOff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+      sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+      moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+      eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+      eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
       check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
       briefcase: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
       edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
@@ -3240,6 +3096,7 @@
       pustakaTab: "buku",
       analisaTab: "bulanan",
       catatTab: "baca",
+      sedekahMode: "add",
       settingsTab: "tampilan",
 
       activeDate: "",
@@ -3266,6 +3123,10 @@
       lastSyncText: "",
 
       openSheets: [],
+      navHistoryDepth: 0,
+      tabHistoryPushed: false,
+      programmaticBackCount: 0,
+
       returnToReadAfterAddBook: false,
       draftModes: [],
       draftCats: [],
@@ -3273,10 +3134,11 @@
     };
 
     /* ========================================================================
-     * 1. INISIALISASI, THEME & HISTORY API (TOMBOL BACK ANDROID)
+     * 1. INISIALISASI, FOTO PROFIL, THEME & HISTORY API ANTI-TUMPUK
      * ======================================================================== */
 
     document.addEventListener("DOMContentLoaded", () => {
+      initProfilePhotos();
       applyThemeAndPalette(state.theme, state.palette);
       bindEvents();
       setupBackNavigation();
@@ -3322,21 +3184,70 @@
       });
     });
 
+    function initProfilePhotos() {
+      const lockScreen = document.getElementById("lock-screen");
+      const bgImg = document.getElementById("lock-bg-photo");
+      const avatarImgs = [
+        document.getElementById("lock-avatar-img"),
+        document.getElementById("header-avatar-img")
+      ];
+
+      if (bgImg && lockScreen) {
+        const onBgOk = () => lockScreen.classList.add("has-photo");
+        const onBgErr = () => lockScreen.classList.remove("has-photo");
+        bgImg.addEventListener("load", onBgOk);
+        bgImg.addEventListener("error", onBgErr);
+        if (bgImg.complete) {
+          if (bgImg.naturalWidth > 0) onBgOk();
+          else onBgErr();
+        }
+      }
+
+      avatarImgs.forEach((img) => {
+        if (!img) return;
+        const onOk = () => img.classList.add("loaded");
+        const onErr = () => img.classList.remove("loaded");
+        img.addEventListener("load", onOk);
+        img.addEventListener("error", onErr);
+        if (img.complete) {
+          if (img.naturalWidth > 0) onOk();
+          else onErr();
+        }
+      });
+    }
+
     function setupBackNavigation() {
       try { history.replaceState({ root: true }, ""); } catch (e) {}
       window.addEventListener("popstate", () => {
+        if (state.programmaticBackCount > 0) {
+          state.programmaticBackCount--;
+          return;
+        }
+        if (state.navHistoryDepth > 0) state.navHistoryDepth--;
+
         if (state.openSheets.length > 0) {
           closeSheet(state.openSheets[state.openSheets.length - 1], true);
           return;
         }
         if (state.activeTab !== "beranda") {
+          state.tabHistoryPushed = false;
           switchTab("beranda", true);
         }
       });
     }
 
     function pushNavState(meta) {
-      try { history.pushState(meta, ""); } catch (e) {}
+      try {
+        history.pushState(meta, "");
+        state.navHistoryDepth++;
+      } catch (e) {}
+    }
+
+    function popNavStateProgrammatic() {
+      if (state.navHistoryDepth <= 0) return;
+      state.navHistoryDepth--;
+      state.programmaticBackCount++;
+      try { history.back(); } catch (e) { state.programmaticBackCount = Math.max(0, state.programmaticBackCount - 1); }
     }
 
     function openSheet(id) {
@@ -3353,11 +3264,20 @@
     function closeSheet(id, fromPop = false) {
       const el = document.getElementById(id);
       if (el) el.classList.add("hidden");
+      const existed = state.openSheets.includes(id);
       state.openSheets = state.openSheets.filter((s) => s !== id);
       if (state.openSheets.length === 0) {
         document.body.classList.remove("modal-open");
       }
-      void fromPop;
+      if (existed && !fromPop) {
+        popNavStateProgrammatic();
+      }
+    }
+
+    function resolveAppName(cfg) {
+      const raw = cfg && cfg.app_name ? String(cfg.app_name).trim() : "";
+      if (!raw || raw === "Mutaba'ah Harian") return DEFAULT_APP_NAME;
+      return raw;
     }
 
     function applyThemeAndPalette(theme, palette) {
@@ -3388,7 +3308,6 @@
         meta.setAttribute("content", bgMap[state.theme][state.palette]);
       }
 
-      // Perbarui warna grafik Chart.js jika sedang membuka Analisa
       if (state.activeTab === "analisa" && state.analyticsCache[state.analisaPeriode]) {
         renderAnalyticsCharts(state.analyticsCache[state.analisaPeriode]);
       }
@@ -3493,16 +3412,21 @@
       document.getElementById("catat-read-form").addEventListener("submit", handleCatatReadSubmit);
       document.getElementById("catat-faedah-form").addEventListener("submit", handleCatatFaedahSubmit);
 
+      // Sedekah Mode (Tambah | Ubah Total) & Reset Rp0
+      document.querySelectorAll("[data-sedekah-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => switchSedekahMode(btn.dataset.sedekahMode));
+      });
       document.querySelectorAll("[data-sedekah-add]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const inp = document.getElementById("catat-sedekah-nominal");
           inp.value = Math.max(0, Number(inp.value || 0)) + Number(btn.dataset.sedekahAdd);
         });
       });
-      document.querySelector("[data-sedekah-reset]").addEventListener("click", () => {
+      document.querySelector("[data-sedekah-clear]").addEventListener("click", () => {
         document.getElementById("catat-sedekah-nominal").value = "";
       });
       document.getElementById("catat-sedekah-form").addEventListener("submit", handleCatatSedekahSubmit);
+      document.getElementById("btn-reset-sedekah-zero").addEventListener("click", handleResetSedekahZero);
 
       document.getElementById("catat-agenda-tipe").addEventListener("change", (e) => {
         document.getElementById("catat-agenda-tenggat-wrap").classList.toggle("hidden", e.target.value !== "berjangka");
@@ -3601,7 +3525,7 @@
       if (!json.ok) {
         if (json.error === "UNAUTHORIZED") {
           clearAuthTokens_();
-          showLockScreen(json.message || "Sesi berakhir. Masukkan PIN kembali.");
+          showLockScreen(json.message || "Sesi berakhir. Masukkan PIN kembali.", true);
         }
         throw new Error(json.message || "Terjadi kesalahan server.");
       }
@@ -3652,6 +3576,7 @@
         loadCachedFirst();
         await fetchBootstrap(false);
       } catch (err) {
+        errEl.className = "error-text";
         errEl.textContent = err.message;
         errEl.classList.remove("hidden");
       } finally {
@@ -3660,16 +3585,17 @@
       }
     }
 
-    function showLockScreen(msg = "") {
-      state.openSheets.slice().forEach((id) => closeSheet(id));
+    function showLockScreen(msg = "", isError = true) {
+      state.openSheets.slice().forEach((id) => closeSheet(id, true));
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("lock-screen").classList.remove("hidden");
-      const errEl = document.getElementById("pin-error");
+      const msgEl = document.getElementById("pin-error");
       if (msg) {
-        errEl.textContent = msg;
-        errEl.classList.remove("hidden");
+        msgEl.className = isError ? "error-text" : "info-text";
+        msgEl.textContent = msg;
+        msgEl.classList.remove("hidden");
       } else {
-        errEl.classList.add("hidden");
+        msgEl.classList.add("hidden");
       }
     }
 
@@ -3746,7 +3672,7 @@
       document.getElementById("beranda-skeleton").classList.remove("hidden");
       document.getElementById("beranda-body").classList.add("hidden");
       document.getElementById("beranda-error").classList.add("hidden");
-      showLockScreen("Aplikasi berhasil dikunci.");
+      showLockScreen("Aplikasi berhasil dikunci.", false);
     }
 
     /* ========================================================================
@@ -3788,14 +3714,14 @@
     function applyBootstrapData(data) {
       state.bootstrap = data;
       const cfg = data.config || {};
+      const appTitle = resolveAppName(cfg);
 
-      // Sinkronkan palet & nama dari server
       if (cfg.palette && cfg.palette !== state.palette) {
         applyThemeAndPalette(state.theme, cfg.palette);
       }
-      document.title = cfg.app_name || "Mutaba'ah Harian";
-      document.getElementById("lock-app-title").textContent = cfg.app_name || "Mutaba'ah Harian";
-      document.getElementById("header-app-name").textContent = cfg.app_name || "Mutaba'ah Harian";
+      document.title = appTitle;
+      const lockTitleEl = document.getElementById("lock-app-title");
+      if (lockTitleEl) lockTitleEl.textContent = appTitle;
       updateGreetingText();
 
       if (!state.activeDate || state.activeDate > data.today) {
@@ -3805,11 +3731,9 @@
         state.analisaPeriode = data.today.slice(0, 7);
       }
 
-      // Indeks today & yesterday
       seedDateStore_(data.today, data.logsToday, data.jurnalToday, data.readLogsToday, data.faedahToday);
       seedDateStore_(data.yesterday, data.logsYesterday, data.jurnalYesterday, data.readLogsYesterday, data.faedahYesterday);
 
-      // Terapkan ulang perubahan yang masih antre
       const combined = mergeQueues_(state.inFlightQueue, state.pendingQueue);
       Object.keys(combined).forEach((tgl) => {
         const q = combined[tgl];
@@ -4202,9 +4126,17 @@
 
     function switchTab(tab, fromPop = false) {
       if (state.activeTab === tab) return;
-      if (!fromPop && tab !== "beranda" && state.activeTab === "beranda") {
-        pushNavState({ tab });
+
+      if (!fromPop) {
+        if (tab !== "beranda" && !state.tabHistoryPushed) {
+          pushNavState({ tab });
+          state.tabHistoryPushed = true;
+        } else if (tab === "beranda" && state.tabHistoryPushed) {
+          state.tabHistoryPushed = false;
+          popNavStateProgrammatic();
+        }
       }
+
       state.activeTab = tab;
 
       document.querySelectorAll(".view-section").forEach((s) => s.classList.add("hidden"));
@@ -4251,13 +4183,12 @@
       document.getElementById("hero-streak").querySelector("span").textContent = `${streak.current} hr`;
       document.getElementById("hero-streak").title = `Rekor terbaik: ${streak.best} hari (min. ${streak.minSkor || 85}%)`;
 
-      document.getElementById("hero-bobot").textContent = `${s.bobotTercapai} / ${s.bobotMaksimal}`;
+      document.getElementById("hero-bobot").textContent = `${formatNumId(s.bobotTercapai)} / ${formatNumId(s.bobotMaksimal)}`;
       document.getElementById("hero-bobot-pct").textContent =
-        s.skorDisiplin === null ? "Netral" : `${Math.round(s.skorDisiplin)}%`;
+        s.skorDisiplin === null ? "Hari netral" : `${Math.round(s.skorDisiplin)}% tercapai`;
       document.getElementById("hero-dev").textContent = `${Math.round(s.indeksDev)}%`;
       document.getElementById("hero-dev-sub").textContent = `${s.totalHalBaca} hal • ${s.jumlahFaedah} faedah`;
 
-      // Mode Jadwal Select
       const select = document.getElementById("mode-select");
       const baseModes = (state.bootstrap.config && state.bootstrap.config.daftar_mode) || ["Normal"];
       const activeMode = (state.metaByDate[tgl] && state.metaByDate[tgl].mode_jadwal) || "Normal";
@@ -4266,7 +4197,6 @@
         .map((m) => `<option value="${esc(m)}" ${m === activeMode ? "selected" : ""}>Mode: ${esc(m)}</option>`)
         .join("");
 
-      // Stat Trio & Progress
       document.getElementById("stat-selesai").textContent = s.countSelesai;
       document.getElementById("stat-lewat").textContent = s.countLewat;
       document.getElementById("stat-dinas").textContent = s.countDinas;
@@ -4277,7 +4207,7 @@
       bar.className = "progress-fill" + (pct < 50 ? " fill-danger" : pct < 70 ? " fill-warn" : "");
 
       document.getElementById("summary-foot-left").textContent =
-        `Muroja'ah ${s.totalMurojaah} Juz • Baca ${s.totalHalBaca} hal`;
+        `Muroja'ah ${formatNumId(s.totalMurojaah)} Juz • Baca ${s.totalHalBaca} hal`;
       document.getElementById("summary-foot-right").textContent =
         "Sedekah " + (state.maskSedekah ? "Rp •••••" : formatRupiah(s.totalSedekah));
     }
@@ -4323,11 +4253,14 @@
       const wrap = document.getElementById("block-tabs");
       const curWib = detectCurrentWibBlock();
       const isToday = tgl === state.bootstrap.today;
+      const curIdx = TIME_BLOCKS.findIndex((b) => b.id === curWib);
 
-      wrap.innerHTML = TIME_BLOCKS.map((blk) => {
+      wrap.innerHTML = TIME_BLOCKS.map((blk, idx) => {
         const isAct = state.activeBlock === blk.id;
         const isNow = isToday && blk.id === curWib;
-        const inc = (blk.id !== "ALL" && blk.id !== "Pengembangan Diri")
+        // Titik oranye hanya tampil untuk blok yang sudah lewat atau sedang berlangsung
+        const isDue = !isToday || idx <= curIdx;
+        const inc = (isDue && blk.id !== "ALL" && blk.id !== "Pengembangan Diri")
           ? countIncompleteInBlock(tgl, blk.id) : 0;
 
         return `
@@ -4464,7 +4397,7 @@
               <button type="button" class="quick-pill" data-act="nominal-add" data-hid="${h.habit_id}" data-delta="2000">+2rb</button>
               <button type="button" class="quick-pill" data-act="nominal-add" data-hid="${h.habit_id}" data-delta="5000">+5rb</button>
               <button type="button" class="quick-pill" data-act="nominal-add" data-hid="${h.habit_id}" data-delta="10000">+10rb</button>
-              <button type="button" class="quick-pill primary" data-act="open-catat-sedekah">Atur Nominal</button>
+              <button type="button" class="quick-pill primary" data-act="open-catat-sedekah">Atur / Koreksi</button>
               ${keuUrl ? `<a href="${esc(keuUrl)}" target="_blank" rel="noopener" class="quick-pill" style="text-decoration:none">Kas Pribadi →</a>` : ""}
             </div>
           </div>
@@ -4501,13 +4434,14 @@
         `;
       }
 
-      const clickableCheck = (!isLibur && h.tipe_input === "checkbox") ? `clickable" data-act="check" data-hid="${h.habit_id}` : "";
+      const clickableAttr = (!isLibur && h.tipe_input === "checkbox")
+        ? `clickable" data-act="check" data-hid="${h.habit_id}` : "";
 
       return `
         <div class="habit-row ${isDone ? "is-done" : ""} ${isDinas ? "is-dinas" : ""} ${isLibur ? "is-off" : ""}">
           <div class="habit-main">
             <div class="habit-ico ${ico.cls}">${ico.svg}</div>
-            <div class="habit-info ${clickableCheck}">
+            <div class="habit-info ${clickableAttr}">
               <div class="habit-name">${esc(h.nama)}</div>
               <div class="habit-meta">
                 <span class="tier-pill">${tierText}</span>
@@ -4988,12 +4922,12 @@
       const periodTxt = formatPeriodeLabel(data.periode);
 
       document.getElementById("pdf-banner-sub").textContent = `Cetak ringkasan 1 halaman untuk ${periodTxt}`;
-      document.getElementById("an-avg-disiplin").textContent = s.avgDisiplin !== null ? `${s.avgDisiplin}%` : "—";
+      document.getElementById("an-avg-disiplin").textContent = s.avgDisiplin !== null ? formatPct(s.avgDisiplin) : "—";
 
       const deltaEl = document.getElementById("an-delta-prev");
       if (s.deltaVsPrev !== null && s.deltaVsPrev !== undefined) {
         const sign = s.deltaVsPrev > 0 ? "+" : "";
-        deltaEl.textContent = `${sign}${s.deltaVsPrev}% vs bln lalu`;
+        deltaEl.textContent = `${sign}${formatPct(s.deltaVsPrev)} vs bln lalu`;
         deltaEl.style.color = s.deltaVsPrev >= 0 ? "var(--ok)" : "var(--danger)";
       } else {
         deltaEl.textContent = "Target ≥ 85%";
@@ -5005,13 +4939,12 @@
       document.getElementById("an-avg-dev").textContent = `${Math.round(s.avgDev || 0)}%`;
       document.getElementById("an-streak-best").textContent = `Rekor ${(data.streak && data.streak.best) || 0} hr`;
 
-      document.getElementById("an-tot-murojaah").textContent = `${s.totalMurojaah || 0} Juz`;
-      document.getElementById("an-tot-baca").textContent = `${s.totalHalamanBaca || 0} Hal`;
+      document.getElementById("an-tot-murojaah").textContent = `${formatNumId(s.totalMurojaah || 0)} Juz`;
+      document.getElementById("an-tot-baca").textContent = `${formatNumId(s.totalHalamanBaca || 0)} Hal`;
       document.getElementById("an-tot-sedekah").textContent =
         state.maskSedekah ? "Rp •••••" : formatRupiah(s.totalSedekah || 0);
       document.getElementById("an-tot-faedah").textContent = `${s.totalFaedah || 0} Catatan`;
 
-      // Bidang Breakdown
       const bWrap = document.getElementById("analisa-bidang-list");
       if (!data.bidangBreakdown || data.bidangBreakdown.length === 0) {
         bWrap.innerHTML = `<div class="muted-sm">Belum ada catatan pada bulan ${periodTxt}.</div>`;
@@ -5031,7 +4964,6 @@
         }).join("");
       }
 
-      // Per Indikator Breakdown
       const hWrap = document.getElementById("analisa-habit-list");
       if (!data.habitBreakdown || data.habitBreakdown.length === 0) {
         hWrap.innerHTML = `<div class="muted-sm">Belum ada data kepatuhan indikator.</div>`;
@@ -5052,7 +4984,6 @@
         }).join("");
       }
 
-      // Transparansi Tugas Dinas
       const dWrap = document.getElementById("analisa-dinas-list");
       if (!data.dinasDetails || data.dinasDetails.length === 0) {
         dWrap.innerHTML = `<div class="muted-sm">Tidak ada catatan Tugas Dinas pada bulan ${periodTxt}.</div>`;
@@ -5068,35 +4999,38 @@
         `).join("");
       }
 
-      // Weekly Review
+      // Evaluasi Mingguan (rapi, satuan eksplisit, format koma Indonesia)
       const w = data.weeklyReview || {};
+      const includesToday = w.end === data.today;
       document.getElementById("weekly-range-label").textContent =
         `${formatShortDate(w.start)} – ${formatShortDate(w.end)} (${w.hariAktif || 0} hari tercatat)`;
       document.getElementById("weekly-review-box").innerHTML = `
         <div class="cumul-grid" style="margin-bottom:0">
           <div class="cumul-box" style="background:var(--surface-2);border:none">
             <div class="kicker">Rata-rata Disiplin</div>
-            <div class="cumul-val mono">${w.avgDisiplin !== null && w.avgDisiplin !== undefined ? w.avgDisiplin + "%" : "—"}</div>
+            <div class="cumul-val mono">${w.avgDisiplin !== null && w.avgDisiplin !== undefined ? formatPct(w.avgDisiplin) : "—"}</div>
+            <div class="eval-sub">${includesToday ? "Termasuk hari berjalan" : "Periode selesai"}</div>
           </div>
           <div class="cumul-box" style="background:var(--surface-2);border:none">
-            <div class="kicker">Pengembangan</div>
-            <div class="cumul-val mono">${Math.round(w.avgDev || 0)}%</div>
+            <div class="kicker">Pengembangan Diri</div>
+            <div class="cumul-val mono">${formatPct(w.avgDev || 0)}</div>
+            <div class="eval-sub">Baca, sedekah &amp; faedah</div>
           </div>
           <div class="cumul-box" style="background:var(--surface-2);border:none">
             <div class="kicker">Muroja'ah &amp; Baca</div>
-            <div class="cumul-val mono">${w.totalMurojaah || 0} Juz • ${w.totalHalamanBaca || 0} hal</div>
+            <div class="cumul-val mono">${formatNumId(w.totalMurojaah || 0)} Juz</div>
+            <div class="eval-sub">${formatNumId(w.totalHalamanBaca || 0)} halaman dibaca</div>
           </div>
           <div class="cumul-box" style="background:var(--surface-2);border:none">
             <div class="kicker">Sedekah &amp; Faedah</div>
-            <div class="cumul-val mono">${state.maskSedekah ? "Rp •••" : formatRupiah(w.totalSedekah || 0)} • ${w.totalFaedah || 0}</div>
+            <div class="cumul-val mono">${state.maskSedekah ? "Rp •••••" : formatRupiah(w.totalSedekah || 0)}</div>
+            <div class="eval-sub">${w.totalFaedah || 0} faedah tercatat</div>
           </div>
         </div>
       `;
 
-      // Targets Bulanan
       renderTargetList(data.targets || []);
 
-      // Rekap Tahunan Table
       document.getElementById("yearly-chart-title").textContent = `Tren Performa Tahun ${data.year}`;
       const yWrap = document.getElementById("yearly-table-list");
       const yRows = (data.yearlySeries || []).map((m) => `
@@ -5104,7 +5038,7 @@
           <strong class="mono">${esc(m.label)}</strong>
           <div class="progress-track"><div class="progress-fill" style="width:${m.avgDisiplin || 0}%"></div></div>
           <span class="mono" style="text-align:right;font-weight:700">${m.avgDisiplin !== null ? Math.round(m.avgDisiplin) + "%" : "—"}</span>
-          <span class="mono muted-xs" style="text-align:right">${m.totalMurojaah} Juz</span>
+          <span class="mono muted-xs" style="text-align:right">${formatNumId(m.totalMurojaah)} Juz</span>
         </div>
       `).join("");
       yWrap.innerHTML = `<div class="year-row head"><span>Bulan</span><span>Progres</span><span style="text-align:right">Disiplin</span><span style="text-align:right">Muroja'ah</span></div>` + yRows;
@@ -5129,7 +5063,7 @@
                 ${esc(t.judul)}
                 <button type="button" class="icon-action-btn" data-edit-target="${t.target_id}" title="Edit Target">${ICONS.edit}</button>
               </span>
-              <span class="bar-row-val">${t.capaian_angka} / ${t.target_angka} ${esc(t.satuan)}</span>
+              <span class="bar-row-val">${formatNumId(t.capaian_angka)} / ${formatNumId(t.target_angka)} ${esc(t.satuan)}</span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
             <div class="summary-foot" style="margin-top:5px">
@@ -5153,7 +5087,6 @@
       const colMuted = cs.getPropertyValue("--muted").trim() || "#6C766E";
       const colBorder = cs.getPropertyValue("--border").trim() || "#E5E8E1";
 
-      // 1. Line Chart Tren Harian
       const cTrend = document.getElementById("chart-trend");
       if (cTrend && state.analisaTab === "bulanan") {
         if (state.charts.trend) state.charts.trend.destroy();
@@ -5196,7 +5129,6 @@
         });
       }
 
-      // 2. Doughnut Predikat
       const cPred = document.getElementById("chart-predikat");
       if (cPred && state.analisaTab === "bulanan") {
         if (state.charts.predikat) state.charts.predikat.destroy();
@@ -5222,7 +5154,6 @@
         });
       }
 
-      // 3. Bar Chart Tahunan
       const cYear = document.getElementById("chart-yearly");
       if (cYear && state.analisaTab === "tahunan") {
         if (state.charts.yearly) state.charts.yearly.destroy();
@@ -5275,7 +5206,7 @@
       ).join("") || `<tr><td colspan="3">Belum ada data bidang.</td></tr>`;
 
       const targetRows = (data.targets || []).map((t) =>
-        `<tr><td>${esc(t.judul)}</td><td>${t.capaian_angka} / ${t.target_angka} ${esc(t.satuan)}</td><td>${esc(t.status)}</td><td>${esc(t.catatan || "-")}</td></tr>`
+        `<tr><td>${esc(t.judul)}</td><td>${formatNumId(t.capaian_angka)} / ${formatNumId(t.target_angka)} ${esc(t.satuan)}</td><td>${esc(t.status)}</td><td>${esc(t.catatan || "-")}</td></tr>`
       ).join("") || `<tr><td colspan="4">Belum ada target bulanan ditetapkan.</td></tr>`;
 
       const dinasRows = (data.dinasDetails || []).slice(0, 12).map((d) =>
@@ -5285,17 +5216,17 @@
       document.getElementById("print-report-root").innerHTML = `
         <div class="pr-header">
           <div>
-            <h1>${esc(cfg.app_name || "Mutaba'ah Harian")} — Laporan Bulanan</h1>
+            <h1>${esc(resolveAppName(cfg))} — Laporan Bulanan</h1>
             <div class="pr-sub">Nama: <strong>${esc(cfg.user_name || "Budhi")}</strong> • Periode: <strong>${periodLabel}</strong></div>
           </div>
           <div class="pr-sub">Dicetak: ${formatIndoDate(state.bootstrap.today)} (${getWibClockHHMM()} WIB)</div>
         </div>
 
         <div class="pr-kpis">
-          <div class="pr-kpi"><div class="pr-kpi-lbl">Rata-rata Disiplin</div><div class="pr-kpi-val">${s.avgDisiplin !== null ? s.avgDisiplin + "%" : "—"}</div></div>
+          <div class="pr-kpi"><div class="pr-kpi-lbl">Rata-rata Disiplin</div><div class="pr-kpi-val">${s.avgDisiplin !== null ? formatPct(s.avgDisiplin) : "—"}</div></div>
           <div class="pr-kpi"><div class="pr-kpi-lbl">Hari Mumtaz</div><div class="pr-kpi-val">${s.hariMumtaz || 0} / ${s.hariAktif || 0} hr</div></div>
-          <div class="pr-kpi"><div class="pr-kpi-lbl">Muroja'ah &amp; Baca</div><div class="pr-kpi-val">${s.totalMurojaah || 0} Juz • ${s.totalHalamanBaca || 0} Hal</div></div>
-          <div class="pr-kpi"><div class="pr-kpi-lbl">Sedekah &amp; Faedah</div><div class="pr-kpi-val">${sedekahTxt} • ${s.totalFaedah || 0}</div></div>
+          <div class="pr-kpi"><div class="pr-kpi-lbl">Muroja'ah &amp; Baca</div><div class="pr-kpi-val">${formatNumId(s.totalMurojaah || 0)} Juz • ${formatNumId(s.totalHalamanBaca || 0)} Hal</div></div>
+          <div class="pr-kpi"><div class="pr-kpi-lbl">Sedekah &amp; Faedah</div><div class="pr-kpi-val">${sedekahTxt} • ${s.totalFaedah || 0} Faedah</div></div>
         </div>
 
         <div class="pr-sec-title">1. Capaian Per Bidang Kebiasaan</div>
@@ -5308,7 +5239,7 @@
         <table class="pr-table"><thead><tr><th>Tanggal</th><th>Indikator</th><th>Alasan Tercatat</th></tr></thead><tbody>${dinasRows}</tbody></table>
 
         <div class="pr-foot">
-          <span>Sistem Mutaba'ah Digital Terintegrasi Google Sheets</span>
+          <span>${esc(resolveAppName(cfg))} • Terintegrasi Google Sheets</span>
           <span>Rekor Streak Terbaik: ${(data.streak && data.streak.best) || 0} Hari</span>
         </div>
       `;
@@ -5317,8 +5248,36 @@
     }
 
     /* ========================================================================
-     * 11. SHEET CATAT CEPAT, DINAS, BUKU, FAEDAH, TARGET
+     * 11. SHEET CATAT CEPAT, SEDEKAH KOREKSI/RESET, DINAS, BUKU, FAEDAH, TARGET
      * ======================================================================== */
+
+    function getCurrentSedekahContext_() {
+      const sedHabit = (state.bootstrap && state.bootstrap.habits || []).find((h) => h.tipe_input === "nominal" && h.aktif);
+      const curSed = sedHabit && state.logsByDate[state.activeDate] && state.logsByDate[state.activeDate][sedHabit.habit_id]
+        ? Number(state.logsByDate[state.activeDate][sedHabit.habit_id].nilai_angka || 0) : 0;
+      return { sedHabit, curSed };
+    }
+
+    function switchSedekahMode(mode) {
+      state.sedekahMode = mode === "set" ? "set" : "add";
+      document.querySelectorAll("[data-sedekah-mode]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.sedekahMode === state.sedekahMode)
+      );
+      const { curSed } = getCurrentSedekahContext_();
+      const lbl = document.getElementById("catat-sedekah-label");
+      const btn = document.getElementById("btn-submit-catat-sedekah");
+      const inp = document.getElementById("catat-sedekah-nominal");
+
+      if (state.sedekahMode === "set") {
+        lbl.textContent = "Total Nominal Baru Tanggal Ini";
+        btn.textContent = "Simpan Total Sedekah Baru";
+        inp.value = curSed > 0 ? curSed : "";
+      } else {
+        lbl.textContent = "Nominal Tambahan";
+        btn.textContent = "Tambahkan ke Sedekah Hari Ini";
+        inp.value = "";
+      }
+    }
 
     function openCatatSheet(tab = "baca", preselectBookId = null) {
       if (!state.bootstrap) return;
@@ -5345,13 +5304,12 @@
       document.getElementById("catat-faedah-isi").value = "";
       document.getElementById("catat-faedah-sumber").value = "";
 
-      // Populate Sedekah info
-      const sedHabit = (state.bootstrap.habits || []).find((h) => h.tipe_input === "nominal" && h.aktif);
-      const curSed = sedHabit && state.logsByDate[state.activeDate] && state.logsByDate[state.activeDate][sedHabit.habit_id]
-        ? Number(state.logsByDate[state.activeDate][sedHabit.habit_id].nilai_angka || 0) : 0;
-      document.getElementById("catat-sedekah-nominal").value = "";
+      // Populate Sedekah
+      const { curSed } = getCurrentSedekahContext_();
+      switchSedekahMode("add");
       document.getElementById("catat-sedekah-info").textContent =
         `Total sedekah (${formatShortDate(state.activeDate)}): ${state.maskSedekah ? "Rp •••••" : formatRupiah(curSed)}`;
+      document.getElementById("btn-reset-sedekah-zero").classList.toggle("hidden", curSed <= 0);
       const keuUrl = state.bootstrap.config && state.bootstrap.config.app_keuangan_url;
       const keuLink = document.getElementById("catat-keu-link");
       keuLink.classList.toggle("hidden", !keuUrl);
@@ -5474,19 +5432,35 @@
 
     function handleCatatSedekahSubmit(e) {
       e.preventDefault();
-      const addVal = Math.max(0, Number(document.getElementById("catat-sedekah-nominal").value || 0));
-      if (addVal <= 0) { toast("Masukkan nominal lebih dari Rp0."); return; }
-
-      const sedHabit = (state.bootstrap.habits || []).find((h) => h.tipe_input === "nominal" && h.aktif);
+      const rawVal = document.getElementById("catat-sedekah-nominal").value;
+      const val = Math.max(0, Number(rawVal || 0));
+      const { sedHabit, curSed } = getCurrentSedekahContext_();
       if (!sedHabit) { toast("Indikator Sedekah aktif tidak ditemukan."); return; }
 
-      const tgl = state.activeDate;
-      const cur = (state.logsByDate[tgl] && state.logsByDate[tgl][sedHabit.habit_id]) || {};
-      const next = Math.max(0, Number(cur.nilai_angka || 0)) + addVal;
+      if (state.sedekahMode === "add") {
+        if (val <= 0) { toast("Masukkan nominal lebih dari Rp0."); return; }
+        const next = curSed + val;
+        closeSheet("sheet-catat");
+        updateHabitLocal(state.activeDate, sedHabit.habit_id, { status: "Selesai", nilai_angka: next, alasan_izin: "" });
+        toast(state.maskSedekah ? "Sedekah berhasil ditambahkan" : `Sedekah +${formatRupiah(val)} dicatat`);
+      } else {
+        closeSheet("sheet-catat");
+        updateHabitLocal(state.activeDate, sedHabit.habit_id, {
+          status: val > 0 ? "Selesai" : "",
+          nilai_angka: val,
+          alasan_izin: ""
+        });
+        toast(state.maskSedekah ? "Total sedekah diperbarui" : `Total sedekah diubah menjadi ${formatRupiah(val)}`);
+      }
+    }
 
+    function handleResetSedekahZero() {
+      const { sedHabit, curSed } = getCurrentSedekahContext_();
+      if (!sedHabit || curSed <= 0) return;
+      if (!confirm(`Reset catatan sedekah tanggal ${formatShortDate(state.activeDate)} menjadi Rp0?`)) return;
       closeSheet("sheet-catat");
-      updateHabitLocal(tgl, sedHabit.habit_id, { status: "Selesai", nilai_angka: next, alasan_izin: "" });
-      toast(state.maskSedekah ? "Sedekah berhasil ditambahkan" : `Sedekah +${formatRupiah(addVal)} dicatat`);
+      updateHabitLocal(state.activeDate, sedHabit.habit_id, { status: "", nilai_angka: 0, alasan_izin: "" });
+      toast("Sedekah tanggal ini direset ke Rp0");
     }
 
     async function handleCatatAgendaSubmit(e) {
@@ -5521,7 +5495,6 @@
       }
     }
 
-    // Dinas Sheet
     function openDinasSheet(habitId) {
       const h = (state.bootstrap.habits || []).find((x) => x.habit_id === habitId);
       const cur = (state.logsByDate[state.activeDate] && state.logsByDate[state.activeDate][habitId]) || {};
@@ -5547,7 +5520,6 @@
       closeSheet("sheet-dinas");
     }
 
-    // Book Sheet (Add & Edit)
     function openBookSheet(bookId) {
       const b = bookId ? (state.bootstrap.books || []).find((x) => x.buku_id === bookId) : null;
       document.getElementById("book-modal-title").textContent = b ? "Edit Buku & Ringkasan" : "Tambah Buku ke Rak";
@@ -5617,6 +5589,11 @@
       try {
         const res = await apiCall("manageLibrary", { op: "deleteBook", buku_id: id });
         state.bootstrap.books = res.books || [];
+        Object.keys(state.readLogsByDate).forEach((d) => {
+          state.readLogsByDate[d] = (state.readLogsByDate[d] || []).filter((r) => r.buku_id !== id);
+        });
+        state.bootstrap.readLogsToday = state.readLogsByDate[state.bootstrap.today] || [];
+        state.bootstrap.readLogsYesterday = state.readLogsByDate[state.bootstrap.yesterday] || [];
         state.analyticsCache = {};
         syncServerJurnalAndCache(res.jurnal);
         renderAll();
@@ -5628,7 +5605,6 @@
       }
     }
 
-    // Faedah Edit Sheet
     function openEditFaedahSheet(faedahId) {
       const f = (state.bootstrap.faedahAll || []).find((x) => x.faedah_id === faedahId);
       if (!f) return;
@@ -5684,7 +5660,6 @@
       }
     }
 
-    // Target Sheet
     function openTargetSheet(targetId) {
       const cache = state.analyticsCache[state.analisaPeriode];
       const list = (cache && cache.targets) || [];
@@ -5762,7 +5737,7 @@
       if (!state.bootstrap) return;
       const cfg = state.bootstrap.config || {};
 
-      document.getElementById("set-app-name").value = cfg.app_name || "Mutaba'ah Harian";
+      document.getElementById("set-app-name").value = resolveAppName(cfg);
       document.getElementById("set-user-name").value = cfg.user_name || "Budhi";
       document.getElementById("set-rollover").value = cfg.jam_ganti_hari || "02:00";
       document.getElementById("set-streak-min").value = cfg.streak_min_skor || 85;
@@ -5833,7 +5808,7 @@
     }
 
     async function handleSaveTampilan() {
-      const appName = document.getElementById("set-app-name").value.trim() || "Mutaba'ah Harian";
+      const appName = document.getElementById("set-app-name").value.trim() || DEFAULT_APP_NAME;
       const userName = document.getElementById("set-user-name").value.trim() || "Budhi";
       setSyncStatus("busy", "Menyimpan tampilan...");
       try {
@@ -5846,8 +5821,8 @@
         state.bootstrap.config = res.config;
         syncServerJurnalAndCache(null);
         document.title = appName;
-        document.getElementById("lock-app-title").textContent = appName;
-        document.getElementById("header-app-name").textContent = appName;
+        const lockTitleEl = document.getElementById("lock-app-title");
+        if (lockTitleEl) lockTitleEl.textContent = appName;
         updateGreetingText();
         setSyncStatus("ok");
         toast("Tampilan berhasil disimpan & disinkronkan");
@@ -6065,7 +6040,7 @@
     }
 
     /* ========================================================================
-     * 13. HELPER WAKTU WIB, TANGGAL & FORMAT
+     * 13. HELPER WAKTU WIB, TANGGAL & FORMAT INDONESIA
      * ======================================================================== */
 
     function getWibParts(date = new Date()) {
@@ -6189,6 +6164,14 @@
       if (!periode) return "-";
       const [y, m] = periode.split("-");
       return `${BULAN_PENUH[Number(m) - 1]} ${y}`;
+    }
+
+    function formatNumId(num) {
+      return Number(num || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    }
+
+    function formatPct(num) {
+      return Number(num || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
     }
 
     function formatRupiah(num) {
