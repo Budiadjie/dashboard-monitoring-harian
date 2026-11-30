@@ -1839,9 +1839,7 @@
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    }
+   
 
     /* ========================================================================
      * 14. TATA LETAK CETAK LAPORAN PDF (PUTIH BERSIH A4)
@@ -1895,6 +1893,48 @@
         font-size: 9.5px;
         color: #64748B;
       }
+    }
+  /* === UPGRADE v3.1.1 (FINAL): ANIMASI TRANSISI, SENTUH & BACK-CLOSE === */
+    .view-section.slide-from-right { animation: slideInRight 0.26s var(--ease); }
+    .view-section.slide-from-left { animation: slideInLeft 0.26s var(--ease); }
+    .pane-anim { animation: paneReveal 0.22s var(--ease); }
+
+    .sheet-modal.closing .sheet-box { animation: sheetDown 0.2s var(--ease) forwards; }
+    .sheet-modal.closing .sheet-backdrop { animation: fadeOut 0.2s ease forwards; }
+
+    .is-pressed {
+      transform: scale(0.94) !important;
+      opacity: 0.86;
+      transition: transform 0.1s var(--ease), opacity 0.1s ease !important;
+    }
+
+    .habit-info.clickable.is-pressed {
+      transform: none !important;
+      opacity: 0.65;
+    }
+
+    .nav-center-slot.is-pressed { transform: none !important; opacity: 1; }
+    .nav-center-slot.is-pressed .fab-btn { transform: scale(0.88) !important; }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes paneReveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetDown {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(44px); }
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
     }
   </style>
 </head>
@@ -6212,6 +6252,159 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
+  /* === UPGRADE v3.1.1 (FINAL): ANIMASI TRANSISI, SENTUH & PWA === */
+    (function initMotionAndPwa() {
+      const TAB_ORDER = { beranda: 0, pustaka: 1, analisa: 2 };
+      const sheetCloseTimers = {};
+
+      function runAnim(el, cls) {
+        if (!el) return;
+        if (el._animEnd) {
+          el.removeEventListener("animationend", el._animEnd);
+          el._animEnd = null;
+        }
+        el.classList.remove("slide-from-right", "slide-from-left", "pane-anim");
+        void el.offsetWidth;
+        el.classList.add(cls);
+        const onEnd = (e) => {
+          if (e.target !== el) return;
+          el.classList.remove(cls);
+          el.removeEventListener("animationend", onEnd);
+          el._animEnd = null;
+        };
+        el._animEnd = onEnd;
+        el.addEventListener("animationend", onEnd);
+      }
+
+      const _origSwitchTab = switchTab;
+      switchTab = function(tab, fromPop = false) {
+        if (state.activeTab === tab) return;
+        const prevIdx = TAB_ORDER[state.activeTab] ?? 0;
+        const nextIdx = TAB_ORDER[tab] ?? 0;
+        _origSwitchTab(tab, fromPop);
+        runAnim(document.getElementById("view-" + tab), nextIdx >= prevIdx ? "slide-from-right" : "slide-from-left");
+      };
+
+      const _origOpenSheet = openSheet;
+      openSheet = function(id) {
+        if (sheetCloseTimers[id]) {
+          clearTimeout(sheetCloseTimers[id]);
+          delete sheetCloseTimers[id];
+        }
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("closing");
+        _origOpenSheet(id);
+      };
+
+      const _origCloseSheet = closeSheet;
+      closeSheet = function(id, fromPop = false) {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains("hidden")) {
+          if (sheetCloseTimers[id]) {
+            clearTimeout(sheetCloseTimers[id]);
+            delete sheetCloseTimers[id];
+          }
+          if (el) el.classList.remove("closing");
+          _origCloseSheet(id, fromPop);
+          return;
+        }
+        if (el.classList.contains("closing")) return;
+
+        el.classList.add("closing");
+        const existed = state.openSheets.includes(id);
+        state.openSheets = state.openSheets.filter((s) => s !== id);
+        if (state.openSheets.length === 0) document.body.classList.remove("modal-open");
+        if (existed && !fromPop) popNavStateProgrammatic();
+
+        sheetCloseTimers[id] = setTimeout(() => {
+          delete sheetCloseTimers[id];
+          el.classList.remove("closing");
+          if (!state.openSheets.includes(id)) el.classList.add("hidden");
+        }, 215);
+      };
+
+      const _origShowLock = showLockScreen;
+      showLockScreen = function(msg = "", isError = true) {
+        Object.keys(sheetCloseTimers).forEach((id) => {
+          clearTimeout(sheetCloseTimers[id]);
+          delete sheetCloseTimers[id];
+        });
+        state.openSheets.slice().forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.remove("closing");
+            el.classList.add("hidden");
+          }
+        });
+        state.openSheets = [];
+        document.body.classList.remove("modal-open");
+        _origShowLock(msg, isError);
+      };
+
+      function wrapSubTab(origFn, panePrefix) {
+        return function(tab) {
+          const pane = document.getElementById(panePrefix + tab);
+          const wasHidden = pane ? pane.classList.contains("hidden") : false;
+          origFn(tab);
+          if (wasHidden && pane && !pane.classList.contains("hidden")) {
+            runAnim(pane, "pane-anim");
+          }
+        };
+      }
+
+      switchPustakaTab = wrapSubTab(switchPustakaTab, "pustaka-pane-");
+      switchAnalisaTab = wrapSubTab(switchAnalisaTab, "analisa-pane-");
+      switchCatatTab = wrapSubTab(switchCatatTab, "catat-pane-");
+      switchSettingsTab = wrapSubTab(switchSettingsTab, "set-pane-");
+
+      let _lastBlockKey = "";
+      const _origRenderHabits = renderHabitList;
+      renderHabitList = function() {
+        _origRenderHabits();
+        const key = (state.activeDate || "") + "|" + (state.activeBlock || "");
+        if (key !== _lastBlockKey) {
+          _lastBlockKey = key;
+          runAnim(document.querySelector("#habit-list-wrap > *"), "pane-anim");
+        }
+      };
+
+      // Efek sentuh tanpa kebocoran listener & otomatis batal saat layar digulir
+      let pressedEl = null;
+      let startX = 0, startY = 0;
+
+      function clearPressed() {
+        if (!pressedEl) return;
+        pressedEl.classList.remove("is-pressed");
+        pressedEl = null;
+      }
+
+      document.addEventListener("pointerdown", (e) => {
+        clearPressed();
+        const t = e.target.closest("button, .nav-item, .habit-info.clickable, .dinas-note-strip, .preset-chip, .palette-card, .hm-cell");
+        if (!t || t.disabled) return;
+        pressedEl = t;
+        startX = e.clientX;
+        startY = e.clientY;
+        t.classList.add("is-pressed");
+      }, { passive: true });
+
+      document.addEventListener("pointermove", (e) => {
+        if (!pressedEl) return;
+        if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+          clearPressed();
+        }
+      }, { passive: true });
+
+      window.addEventListener("pointerup", clearPressed, { passive: true });
+      window.addEventListener("pointercancel", clearPressed, { passive: true });
+      window.addEventListener("scroll", clearPressed, { passive: true, capture: true });
+
+      if ("serviceWorker" in navigator) {
+        const regSw = () => navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        if (document.readyState === "complete") regSw();
+        else window.addEventListener("load", regSw);
+      }
+    })();
   </script>
 </body>
 </html>
