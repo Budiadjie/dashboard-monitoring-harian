@@ -2064,7 +2064,9 @@
       width: 54px;
       background: var(--primary);
     }
-
+.sheet-modal:not(.closing) .sheet-box.is-settled {
+      animation: none;
+    }
     @keyframes badgePop {
       from { transform: scale(0.6); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
@@ -7102,7 +7104,7 @@
         return _origResetSedekah();
       };
 
-      /* --- C. SWIPE-TO-DISMISS UNTUK SEMUA BOTTOM SHEET --- */
+/* --- C. SWIPE-TO-DISMISS UNTUK SEMUA BOTTOM SHEET (ANTI-KEDIP) --- */
       const _origOpenSheet = openSheet;
       openSheet = function(id) {
         const sheet = document.getElementById(id);
@@ -7111,7 +7113,7 @@
           const box = sheet.querySelector(".sheet-box");
           const backdrop = sheet.querySelector(".sheet-backdrop");
           if (box) {
-            box.classList.remove("is-dragging");
+            box.classList.remove("is-dragging", "is-settled");
             box.style.transition = "";
             box.style.transform = "";
             box.style.opacity = "";
@@ -7133,12 +7135,17 @@
         let startX = 0;
         let startY = 0;
         let startTime = 0;
+        let lastMoveY = 0;
+        let lastMoveTime = 0;
+        let recentVelocity = 0;
         let dragging = false;
         let lastDy = 0;
+        let snapTimer = null;
 
-        function resetDragVisuals_(box, backdrop) {
+        function resetDragVisuals_(box, backdrop, clearSettled = false) {
           if (box) {
             box.classList.remove("is-dragging");
+            if (clearSettled) box.classList.remove("is-settled");
             box.style.transition = "";
             box.style.transform = "";
             box.style.opacity = "";
@@ -7149,10 +7156,9 @@
           }
         }
 
-        function snapBack_() {
-          const box = activeBox;
-          const backdrop = activeBackdrop;
+        function snapBack_(box, backdrop) {
           if (!box) return;
+          clearTimeout(snapTimer);
           box.classList.remove("is-dragging");
           box.style.transition = "transform 0.22s var(--ease)";
           box.style.transform = "translate3d(0, 0, 0)";
@@ -7160,7 +7166,7 @@
             backdrop.style.transition = "opacity 0.2s ease";
             backdrop.style.opacity = "";
           }
-          setTimeout(() => resetDragVisuals_(box, backdrop), 230);
+          snapTimer = setTimeout(() => resetDragVisuals_(box, backdrop, false), 230);
         }
 
         document.addEventListener("touchstart", (e) => {
@@ -7180,7 +7186,9 @@
             if (e.target.closest("textarea, select, input, .preset-row, .chip-scroll")) return;
           }
 
+          clearTimeout(snapTimer);
           const t = e.touches[0];
+          const now = Date.now();
           activeSheet = sheet;
           activeBox = box;
           activeBackdrop = sheet.querySelector(".sheet-backdrop");
@@ -7188,7 +7196,10 @@
           inHeader = headerHit;
           startX = t.clientX;
           startY = t.clientY;
-          startTime = Date.now();
+          startTime = now;
+          lastMoveY = 0;
+          lastMoveTime = now;
+          recentVelocity = 0;
           dragging = false;
           lastDy = 0;
         }, { passive: true });
@@ -7206,7 +7217,10 @@
               return;
             }
             dragging = true;
-            activeBox.classList.add("is-dragging");
+            activeBox.classList.add("is-settled", "is-dragging");
+            lastMoveY = Math.max(0, dy);
+            lastMoveTime = Date.now();
+            recentVelocity = 0;
             if (document.activeElement && typeof document.activeElement.blur === "function") {
               document.activeElement.blur();
             }
@@ -7214,6 +7228,15 @@
 
           if (e.cancelable) e.preventDefault();
           lastDy = Math.max(0, dy);
+
+          const now = Date.now();
+          const dt = now - lastMoveTime;
+          if (dt >= 14) {
+            recentVelocity = (lastDy - lastMoveY) / dt;
+            lastMoveY = lastDy;
+            lastMoveTime = now;
+          }
+
           activeBox.style.transform = `translate3d(0, ${lastDy}px, 0)`;
           if (activeBackdrop) {
             const denom = Math.max(260, activeBox.offsetHeight || 360);
@@ -7229,7 +7252,10 @@
           const backdrop = activeBackdrop;
           const wasDragging = dragging;
           const dy = lastDy;
-          const velocity = dy / Math.max(1, Date.now() - startTime);
+          const now = Date.now();
+          const overallVel = dy / Math.max(1, now - startTime);
+          const flickVel = (now - lastMoveTime <= 120) ? recentVelocity : 0;
+          const velocity = Math.max(overallVel, flickVel);
 
           activeSheet = null;
           activeBox = null;
@@ -7240,8 +7266,8 @@
 
           if (!wasDragging) return;
 
-          const threshold = Math.min(115, (box.offsetHeight || 360) * 0.28);
-          const shouldDismiss = !isCancel && (dy > threshold || (dy > 45 && velocity > 0.45));
+          const threshold = Math.min(105, (box.offsetHeight || 360) * 0.24);
+          const shouldDismiss = !isCancel && (dy > threshold || (dy > 40 && velocity > 0.42));
 
           if (shouldDismiss) {
             haptic("light");
@@ -7258,14 +7284,10 @@
             setTimeout(() => {
               closeSheet(sheetId, false, true);
               delete sheet.dataset.swipingOut;
-              resetDragVisuals_(box, backdrop);
+              resetDragVisuals_(box, backdrop, true);
             }, 190);
           } else {
-            activeBox = box;
-            activeBackdrop = backdrop;
-            snapBack_();
-            activeBox = null;
-            activeBackdrop = null;
+            snapBack_(box, backdrop);
           }
         }
 
