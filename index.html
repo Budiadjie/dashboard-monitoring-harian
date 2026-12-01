@@ -2013,6 +2013,62 @@
         color: #64748B;
       }
     }
+/* === TAHAP 3 (v3.3.0): HAPTIC, SWIPE BOTTOM SHEET & LENCANA ANTREAN OFFLINE === */
+    #btn-sync-now {
+      position: relative;
+      overflow: visible;
+    }
+
+    .sync-queue-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: var(--r-pill);
+      background: var(--warn);
+      color: #FFFFFF;
+      border: 2px solid var(--surface);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.62rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      box-shadow: var(--shadow-xs);
+      animation: badgePop 0.2s var(--ease);
+    }
+
+    .sync-queue-badge.is-offline {
+      background: var(--danger);
+    }
+
+    .sheet-sticky-top {
+      touch-action: none;
+    }
+
+    .sheet-handle {
+      transition: width 0.16s var(--ease), background-color 0.16s ease;
+    }
+
+    .sheet-box.is-dragging {
+      animation: none !important;
+      transition: none !important;
+      will-change: transform;
+    }
+
+    .sheet-box.is-dragging .sheet-handle {
+      width: 54px;
+      background: var(--primary);
+    }
+
+    @keyframes badgePop {
+      from { transform: scale(0.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
   </style>
 </head>
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
@@ -6881,6 +6937,370 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
+/* ========================================================================
+     * 14. UPGRADE UX ANDROID v3.3.0 (HAPTIC, SWIPE SHEET & LENCANA OFFLINE)
+     * ======================================================================== */
+    (function initAndroidUxV330() {
+      let lastVibAt = 0;
+      let lastSyncMode = "ok";
+
+      function haptic(kind = "light") {
+        if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+        const now = Date.now();
+        if (now - lastVibAt < 45) return;
+        lastVibAt = now;
+        try {
+          if (kind === "success") navigator.vibrate([12, 32, 16]);
+          else if (kind === "warn") navigator.vibrate([18, 35, 18]);
+          else navigator.vibrate(8);
+        } catch (e) {}
+      }
+
+      /* --- A. LENCANA ANTREAN OFFLINE --- */
+      function countPendingChanges_() {
+        const merged = mergeQueues_(state.inFlightQueue, state.pendingQueue);
+        let total = 0;
+        Object.keys(merged).forEach((tgl) => {
+          const b = merged[tgl] || {};
+          total += Object.keys(b.items || {}).length;
+          if (b.catatan_harian !== undefined) total += 1;
+          if (b.mode_jadwal !== undefined) total += 1;
+        });
+        total += Number(state.pendingReadOps || 0) + Number(state.pendingFaedahOps || 0);
+        return total;
+      }
+
+      function ensureQueueBadgeEl_() {
+        let badge = document.getElementById("sync-queue-badge");
+        if (badge) return badge;
+        const btn = document.getElementById("btn-sync-now");
+        if (!btn) return null;
+        badge = document.createElement("span");
+        badge.id = "sync-queue-badge";
+        badge.className = "sync-queue-badge hidden";
+        badge.setAttribute("aria-hidden", "true");
+        btn.appendChild(badge);
+        return badge;
+      }
+
+      function updateQueueBadge_(modeHint) {
+        const badge = ensureQueueBadgeEl_();
+        const btn = document.getElementById("btn-sync-now");
+        if (!badge || !btn) return;
+
+        const count = countPendingChanges_();
+        if (count <= 0) {
+          badge.classList.add("hidden");
+          badge.classList.remove("is-offline");
+          btn.title = "Sinkronkan Data";
+          return;
+        }
+
+        const dot = document.getElementById("sync-dot");
+        const isOffline = !navigator.onLine || modeHint === "err" || (dot && dot.classList.contains("err"));
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.classList.remove("hidden");
+        badge.classList.toggle("is-offline", isOffline);
+        btn.title = isOffline
+          ? `${count} perubahan menunggu koneksi (ketuk untuk coba kirim)`
+          : `${count} perubahan sedang disinkronkan`;
+      }
+
+      const _origPersistQueue = persistQueue_;
+      persistQueue_ = function() {
+        _origPersistQueue();
+        updateQueueBadge_(lastSyncMode);
+      };
+
+      const _origSetSyncStatus = setSyncStatus;
+      setSyncStatus = function(mode, customText = "") {
+        lastSyncMode = mode;
+        const count = countPendingChanges_();
+        let nextText = customText;
+
+        if (count > 0) {
+          if (mode === "err" || !navigator.onLine) {
+            nextText = `Antre Offline (${count})`;
+          } else if (mode === "busy") {
+            const base = (customText || "Menyinkronkan").replace(/\.+$/, "");
+            if (/^(Menyimpan|Menyinkronkan)/i.test(base) && !/\(\d+\)/.test(base)) {
+              nextText = `${base} (${count})...`;
+            }
+          }
+        } else if (mode === "err" && !navigator.onLine && !customText) {
+          nextText = "Offline";
+        }
+
+        _origSetSyncStatus(mode, nextText);
+        updateQueueBadge_(mode);
+        queueMicrotask(() => updateQueueBadge_(lastSyncMode));
+      };
+
+      const _origHandleLogout = handleLogout;
+      handleLogout = function() {
+        const res = _origHandleLogout();
+        updateQueueBadge_("ok");
+        return res;
+      };
+
+      /* --- B. HAPTIC FEEDBACK PADA AKSI UTAMA --- */
+      const _origUpdateHabitLocal = updateHabitLocal;
+      updateHabitLocal = function(tgl, habitId, patch) {
+        const isDonePulse = patch && (
+          patch.status === "Selesai" ||
+          patch.status === "Berjama'ah"
+        );
+        haptic(isDonePulse ? "success" : "light");
+        return _origUpdateHabitLocal(tgl, habitId, patch);
+      };
+
+      const _origSwitchTab = switchTab;
+      switchTab = function(tab, fromPop = false) {
+        if (!fromPop && state.activeTab !== tab) haptic("light");
+        return _origSwitchTab(tab, fromPop);
+      };
+
+      const _origToggleAgenda = toggleAgenda;
+      toggleAgenda = function(id, selesai) {
+        haptic(selesai ? "success" : "light");
+        return _origToggleAgenda(id, selesai);
+      };
+
+      const _origCatatRead = handleCatatReadSubmit;
+      handleCatatReadSubmit = async function(e) {
+        const pages = Number((document.getElementById("catat-read-pages") || {}).value || 0);
+        const bukuId = (document.getElementById("catat-read-book") || {}).value;
+        if (bukuId && pages > 0) haptic("success");
+        try {
+          return await _origCatatRead(e);
+        } finally {
+          updateQueueBadge_(lastSyncMode);
+        }
+      };
+
+      const _origCatatFaedah = handleCatatFaedahSubmit;
+      handleCatatFaedahSubmit = async function(e) {
+        const isi = ((document.getElementById("catat-faedah-isi") || {}).value || "").trim();
+        if (isi) haptic("success");
+        try {
+          return await _origCatatFaedah(e);
+        } finally {
+          updateQueueBadge_(lastSyncMode);
+        }
+      };
+
+      const _origCatatAgenda = handleCatatAgendaSubmit;
+      handleCatatAgendaSubmit = async function(e) {
+        const judul = ((document.getElementById("catat-agenda-judul") || {}).value || "").trim();
+        if (judul) haptic("success");
+        return _origCatatAgenda(e);
+      };
+
+      const _origResetSedekah = handleResetSedekahZero;
+      handleResetSedekahZero = function() {
+        haptic("warn");
+        return _origResetSedekah();
+      };
+
+      /* --- C. SWIPE-TO-DISMISS UNTUK SEMUA BOTTOM SHEET --- */
+      const _origOpenSheet = openSheet;
+      openSheet = function(id) {
+        const sheet = document.getElementById(id);
+        if (sheet) {
+          delete sheet.dataset.swipingOut;
+          const box = sheet.querySelector(".sheet-box");
+          const backdrop = sheet.querySelector(".sheet-backdrop");
+          if (box) {
+            box.classList.remove("is-dragging");
+            box.style.transition = "";
+            box.style.transform = "";
+            box.style.opacity = "";
+          }
+          if (backdrop) {
+            backdrop.style.transition = "";
+            backdrop.style.opacity = "";
+          }
+        }
+        return _origOpenSheet(id);
+      };
+
+      function initSwipeToDismiss_() {
+        let activeSheet = null;
+        let activeBox = null;
+        let activeBackdrop = null;
+        let activeBody = null;
+        let inHeader = false;
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let dragging = false;
+        let lastDy = 0;
+
+        function resetDragVisuals_(box, backdrop) {
+          if (box) {
+            box.classList.remove("is-dragging");
+            box.style.transition = "";
+            box.style.transform = "";
+            box.style.opacity = "";
+          }
+          if (backdrop) {
+            backdrop.style.transition = "";
+            backdrop.style.opacity = "";
+          }
+        }
+
+        function snapBack_() {
+          const box = activeBox;
+          const backdrop = activeBackdrop;
+          if (!box) return;
+          box.classList.remove("is-dragging");
+          box.style.transition = "transform 0.22s var(--ease)";
+          box.style.transform = "translate3d(0, 0, 0)";
+          if (backdrop) {
+            backdrop.style.transition = "opacity 0.2s ease";
+            backdrop.style.opacity = "";
+          }
+          setTimeout(() => resetDragVisuals_(box, backdrop), 230);
+        }
+
+        document.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          const sheet = e.target.closest(".sheet-modal");
+          if (!sheet || sheet.classList.contains("hidden") || sheet.classList.contains("closing") || sheet.dataset.swipingOut) {
+            return;
+          }
+
+          const box = sheet.querySelector(".sheet-box");
+          const bodyEl = sheet.querySelector(".sheet-body");
+          const headerHit = !!e.target.closest(".sheet-sticky-top");
+
+          if (!box) return;
+          if (!headerHit) {
+            if (!bodyEl || bodyEl.scrollTop > 1) return;
+            if (e.target.closest("textarea, select, input, .preset-row, .chip-scroll")) return;
+          }
+
+          const t = e.touches[0];
+          activeSheet = sheet;
+          activeBox = box;
+          activeBackdrop = sheet.querySelector(".sheet-backdrop");
+          activeBody = bodyEl;
+          inHeader = headerHit;
+          startX = t.clientX;
+          startY = t.clientY;
+          startTime = Date.now();
+          dragging = false;
+          lastDy = 0;
+        }, { passive: true });
+
+        document.addEventListener("touchmove", (e) => {
+          if (!activeSheet || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+
+          if (!dragging) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (dy <= 0 || Math.abs(dx) > dy * 0.9 || (!inHeader && activeBody && activeBody.scrollTop > 1)) {
+              activeSheet = null;
+              return;
+            }
+            dragging = true;
+            activeBox.classList.add("is-dragging");
+            if (document.activeElement && typeof document.activeElement.blur === "function") {
+              document.activeElement.blur();
+            }
+          }
+
+          if (e.cancelable) e.preventDefault();
+          lastDy = Math.max(0, dy);
+          activeBox.style.transform = `translate3d(0, ${lastDy}px, 0)`;
+          if (activeBackdrop) {
+            const denom = Math.max(260, activeBox.offsetHeight || 360);
+            activeBackdrop.style.transition = "none";
+            activeBackdrop.style.opacity = String(Math.max(0.12, 1 - lastDy / denom));
+          }
+        }, { passive: false });
+
+        function finishTouch_(isCancel) {
+          if (!activeSheet) return;
+          const sheet = activeSheet;
+          const box = activeBox;
+          const backdrop = activeBackdrop;
+          const wasDragging = dragging;
+          const dy = lastDy;
+          const velocity = dy / Math.max(1, Date.now() - startTime);
+
+          activeSheet = null;
+          activeBox = null;
+          activeBackdrop = null;
+          activeBody = null;
+          dragging = false;
+          lastDy = 0;
+
+          if (!wasDragging) return;
+
+          const threshold = Math.min(115, (box.offsetHeight || 360) * 0.28);
+          const shouldDismiss = !isCancel && (dy > threshold || (dy > 45 && velocity > 0.45));
+
+          if (shouldDismiss) {
+            haptic("light");
+            sheet.dataset.swipingOut = "1";
+            box.classList.remove("is-dragging");
+            box.style.transition = "transform 0.19s var(--ease), opacity 0.16s ease";
+            box.style.transform = `translate3d(0, ${Math.max((box.offsetHeight || 320) + 32, 320)}px, 0)`;
+            box.style.opacity = "0";
+            if (backdrop) {
+              backdrop.style.transition = "opacity 0.18s ease";
+              backdrop.style.opacity = "0";
+            }
+            const sheetId = sheet.id;
+            setTimeout(() => {
+              closeSheet(sheetId, false, true);
+              delete sheet.dataset.swipingOut;
+              resetDragVisuals_(box, backdrop);
+            }, 190);
+          } else {
+            activeBox = box;
+            activeBackdrop = backdrop;
+            snapBack_();
+            activeBox = null;
+            activeBackdrop = null;
+          }
+        }
+
+        document.addEventListener("touchend", () => finishTouch_(false), { passive: true });
+        document.addEventListener("touchcancel", () => finishTouch_(true), { passive: true });
+      }
+
+      function setupDomAndListeners_() {
+        ensureQueueBadgeEl_();
+        updateQueueBadge_(navigator.onLine ? "ok" : "err");
+        initSwipeToDismiss_();
+
+        // Haptic ringan untuk tombol UI sekunder (menghindari dobel getar dengan aksi habit)
+        document.addEventListener("click", (e) => {
+          if (e.target.closest('[data-act="check"], [data-act="sholat"], [data-act="angka-delta"], [data-act="angka-set"], [data-act="nominal-add"], [data-toggle-agenda]')) {
+            return;
+          }
+          const hit = e.target.closest(".block-tab, .seg-btn, .filter-chip, .preset-chip, .nav-center-slot, #btn-open-settings, .circle-btn, .palette-card, .hm-cell");
+          if (hit && !hit.disabled) haptic("light");
+        }, { passive: true });
+
+        window.addEventListener("offline", () => {
+          if (!state.token) return;
+          const count = countPendingChanges_();
+          setSyncStatus("err", count > 0 ? `Antre Offline (${count})` : "Offline");
+          toast("Mode offline aktif — perubahan tetap tersimpan lokal");
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupDomAndListeners_);
+      } else {
+        setupDomAndListeners_();
+      }
+    })();
   </script>
 </body>
 </html>
