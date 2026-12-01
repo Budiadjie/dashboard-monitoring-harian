@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "dkh-pwa-";
-const CACHE_NAME = CACHE_PREFIX + "v35";
+const CACHE_NAME = CACHE_PREFIX + "v36";
 
 const LOCAL_ASSETS = [
   "./",
