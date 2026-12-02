@@ -2071,6 +2071,135 @@
       from { transform: scale(0.6); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
+/* === TAHAP MUROJAAH (v3.4.0): PETA 30 JUZ, KHATAM & TAB 5-SEGMEN === */
+    .seg-control.compact-5 .seg-btn {
+      font-size: 0.7rem;
+      padding: 8px 3px;
+    }
+
+    .juz-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .juz-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 2px;
+      transition: transform 0.12s var(--ease), background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .juz-cell.juz-done {
+      background: var(--ok);
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .juz-cell.juz-partial {
+      background: #F59E0B;
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+
+    .juz-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .juz-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.56rem;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 1px;
+    }
+
+    .murojaah-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .murojaah-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .murojaah-legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .murojaah-preview-box {
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-ring);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .murojaah-juz-info {
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .khatam-round-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+
+    .khatam-round-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .khatam-range-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .year-row {
+      grid-template-columns: 56px 1fr 52px 104px;
+    }
   </style>
 </head>
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
@@ -7321,6 +7450,1426 @@
         document.addEventListener("DOMContentLoaded", setupDomAndListeners_);
       } else {
         setupDomAndListeners_();
+      }
+    })();
+/* ========================================================================
+     * 15. MODUL MUROJAAH AL-QUR'AN v3.4.0 (604 HAL MADINAH & PUTARAN KHATAM)
+     * ======================================================================== */
+    (function initMurojaahV340() {
+      state.murojaahLogsByDate = {};
+      state.pendingMurojaahOps = 0;
+      state.murojaahInputMode = "full";
+      state.murojaahKhatamFilter = "ALL";
+      state.murojaahKhatamFrom = "";
+      state.murojaahKhatamTo = "";
+      state.murojaahHistoryLimit = 25;
+
+      let murojaahOpSeq = 0;
+
+      function hapticV34_(kind = "light") {
+        if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+        try {
+          if (kind === "success") navigator.vibrate([12, 32, 16]);
+          else if (kind === "warn") navigator.vibrate([18, 35, 18]);
+          else navigator.vibrate(8);
+        } catch (e) {}
+      }
+
+      function getJuzMaxPages_(juz) {
+        const j = Math.floor(Number(juz || 0));
+        if (j === 1) return 21;
+        if (j === 30) return 23;
+        return 20;
+      }
+
+      function pagesToJuzApproxNum_(pages) {
+        const hal = Math.max(0, Number(pages || 0));
+        if (hal <= 0) return 0;
+        const raw = (hal / 604) * 30;
+        if (raw < 0.1) return Math.round(raw * 100) / 100;
+        return Math.round(raw * 10) / 10;
+      }
+
+      function formatJuzApprox_(pages) {
+        const n = pagesToJuzApproxNum_(pages);
+        return n.toLocaleString("id-ID", { maximumFractionDigits: n < 0.1 && n > 0 ? 2 : 1 });
+      }
+
+      function formatHalAndJuz_(pages) {
+        const hal = Math.max(0, Number(pages || 0));
+        if (hal <= 0) return "0 hal";
+        return `${formatNumId(hal)} hal (≈ ${formatJuzApprox_(hal)} juz)`;
+      }
+
+      function hasMurojaahLogHabit_() {
+        return !!(state.bootstrap && (state.bootstrap.habits || []).some((h) => h.tipe_input === "murojaah_log"));
+      }
+
+      function getMurojaahHabitDef_() {
+        return (state.bootstrap && state.bootstrap.habits || []).find((h) => h.tipe_input === "murojaah_log" && h.aktif) || null;
+      }
+
+      function getMurojaahLogsForDate_(tgl) {
+        if (!tgl) return [];
+        if (Array.isArray(state.murojaahLogsByDate[tgl])) return state.murojaahLogsByDate[tgl];
+        if (state.bootstrap && Array.isArray(state.bootstrap.murojaahAll)) {
+          return state.bootstrap.murojaahAll.filter((m) => m.tanggal_logis === tgl);
+        }
+        return [];
+      }
+
+      function getTotalMurojaahPagesForDate_(tgl) {
+        return getMurojaahLogsForDate_(tgl).reduce((sum, m) => sum + Number(m.jumlah_halaman || 0), 0);
+      }
+
+      function diffDaysLocal_(startStr, endStr) {
+        if (!startStr || !endStr) return 0;
+        const a = new Date(startStr + "T12:00:00Z").getTime();
+        const b = new Date(endStr + "T12:00:00Z").getTime();
+        return Math.round((b - a) / 86400000);
+      }
+
+      function formatPageRangesLocal_(pageMap, maxPages) {
+        const ranges = [];
+        let start = null;
+        for (let p = 1; p <= maxPages + 1; p++) {
+          const inMap = p <= maxPages && !!pageMap[p];
+          if (inMap && start === null) {
+            start = p;
+          } else if (!inMap && start !== null) {
+            ranges.push(start === p - 1 ? String(start) : `${start}-${p - 1}`);
+            start = null;
+          }
+        }
+        return ranges.join(", ");
+      }
+
+      function computeMurojaahSummaryLocal_(allMurojaah) {
+        const chrono = (allMurojaah || []).slice().sort((a, b) => {
+          const cmpDate = String(a.tanggal_logis).localeCompare(String(b.tanggal_logis));
+          if (cmpDate !== 0) return cmpDate;
+          const cmpUpd = String(a.updated_at || "").localeCompare(String(b.updated_at || ""));
+          if (cmpUpd !== 0) return cmpUpd;
+          return String(a.murojaah_id).localeCompare(String(b.murojaah_id));
+        });
+
+        function makeEmptySets_() {
+          const s = {};
+          for (let j = 1; j <= 30; j++) s[j] = {};
+          return s;
+        }
+
+        let currentRound = 1;
+        let roundStartDate = null;
+        let roundSessions = 0;
+        let roundPages = 0;
+        let pageSets = makeEmptySets_();
+        let totalPagesAllTime = 0;
+        const completedRounds = [];
+
+        chrono.forEach((m) => {
+          if (!roundStartDate) roundStartDate = m.tanggal_logis;
+          roundSessions++;
+          const jml = Number(m.jumlah_halaman || 0);
+          roundPages += jml;
+          totalPagesAllTime += jml;
+
+          const juz = Math.max(1, Math.min(30, Math.floor(Number(m.juz || 1))));
+          const maxP = getJuzMaxPages_(juz);
+          const startP = Math.max(1, Math.min(maxP, Math.floor(Number(m.hal_mulai || 1))));
+          const endP = Math.max(startP, Math.min(maxP, Math.floor(Number(m.hal_akhir || maxP))));
+          for (let p = startP; p <= endP; p++) pageSets[juz][p] = true;
+
+          let isAllComplete = true;
+          for (let j = 1; j <= 30; j++) {
+            if (Object.keys(pageSets[j]).length < getJuzMaxPages_(j)) {
+              isAllComplete = false;
+              break;
+            }
+          }
+
+          if (isAllComplete) {
+            completedRounds.push({
+              putaran_ke: currentRound,
+              tanggal_mulai: roundStartDate,
+              tanggal_selesai: m.tanggal_logis,
+              durasi_hari: Math.max(1, diffDaysLocal_(roundStartDate, m.tanggal_logis) + 1),
+              total_sesi: roundSessions,
+              total_halaman: roundPages
+            });
+            currentRound++;
+            roundStartDate = null;
+            roundSessions = 0;
+            roundPages = 0;
+            pageSets = makeEmptySets_();
+          }
+        });
+
+        const juzStatus = [];
+        let activeDoneJuz = 0;
+        let activePartialJuz = 0;
+        let activeDonePages = 0;
+
+        for (let j = 1; j <= 30; j++) {
+          const maxP = getJuzMaxPages_(j);
+          const doneP = Object.keys(pageSets[j]).length;
+          activeDonePages += doneP;
+          let status = "belum";
+          if (doneP >= maxP) {
+            status = "selesai";
+            activeDoneJuz++;
+          } else if (doneP > 0) {
+            status = "sebagian";
+            activePartialJuz++;
+          }
+
+          let nextMissing = 1;
+          if (status === "sebagian") {
+            for (let p = 1; p <= maxP; p++) {
+              if (!pageSets[j][p]) { nextMissing = p; break; }
+            }
+          }
+
+          juzStatus.push({
+            juz: j,
+            maxPages: maxP,
+            donePages: doneP,
+            status,
+            coveredRanges: formatPageRangesLocal_(pageSets[j], maxP),
+            nextSuggestedStart: nextMissing
+          });
+        }
+
+        completedRounds.sort((a, b) => b.putaran_ke - a.putaran_ke);
+
+        return {
+          totalKhatam: completedRounds.length,
+          activeRound: currentRound,
+          activeStartDate: roundStartDate || "",
+          activeDoneJuz,
+          activePartialJuz,
+          activeDonePages,
+          activePercent: Math.round((activeDonePages / 604) * 10000) / 100,
+          totalPagesAllTime,
+          totalJuzAllTime: Math.round(((totalPagesAllTime / 604) * 30) * 100) / 100,
+          totalSessionsAllTime: chrono.length,
+          juzStatus,
+          completedRounds
+        };
+      }
+
+      /* --- A. SUNTIK ELEMEN UI SEBELUM DOMContentLoaded --- */
+      function injectMurojaahDom_() {
+        // 1. Tab Murajaah di Pustaka
+        const pustakaView = document.getElementById("view-pustaka");
+        if (pustakaView && !document.getElementById("pustaka-pane-murojaah")) {
+          const seg = pustakaView.querySelector(".seg-control");
+          const faedahBtn = seg && seg.querySelector('[data-pustaka-tab="faedah"]');
+          if (seg && faedahBtn) {
+            const mrBtn = document.createElement("button");
+            mrBtn.type = "button";
+            mrBtn.className = "seg-btn";
+            mrBtn.dataset.pustakaTab = "murojaah";
+            mrBtn.textContent = "Murajaah";
+            seg.insertBefore(mrBtn, faedahBtn);
+          }
+
+          const pane = document.createElement("div");
+          pane.id = "pustaka-pane-murojaah";
+          pane.className = "hidden";
+          pane.innerHTML = `
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div id="mr-round-kicker" class="kicker">Putaran Khatam #1</div>
+                  <h3 class="card-title mt-4">Progres Murajaah Al-Qur'an</h3>
+                </div>
+                <button type="button" id="btn-pustaka-add-murojaah" class="btn btn-primary btn-sm">+ Catat</button>
+              </div>
+              <div class="stat-trio">
+                <div class="stat-tile t-ok">
+                  <div class="stat-tile-label">Total Khatam</div>
+                  <div id="mr-stat-khatam" class="stat-tile-num mono">0x</div>
+                </div>
+                <div class="stat-tile t-info">
+                  <div class="stat-tile-label">Putaran Ini</div>
+                  <div id="mr-stat-juz" class="stat-tile-num mono">0/30</div>
+                </div>
+                <div class="stat-tile t-ok" style="background:var(--surface-2);color:var(--text)">
+                  <div class="stat-tile-label">Halaman</div>
+                  <div id="mr-stat-pages" class="stat-tile-num mono">0/604</div>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="mr-round-bar" class="progress-fill" style="width:0%"></div>
+              </div>
+              <div class="summary-foot">
+                <span id="mr-round-foot-left">Mulai putaran: —</span>
+                <span id="mr-round-foot-right" class="mono">Total: 0 hal</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head" style="margin-bottom:4px">
+                <div>
+                  <h3 id="mr-juz-card-title" class="card-title">Peta 30 Juz (Putaran #1)</h3>
+                  <div class="muted-xs">Ketuk nomor juz untuk langsung mencatat murajaah</div>
+                </div>
+              </div>
+              <div id="mr-juz-grid" class="juz-grid"></div>
+              <div class="murojaah-legend">
+                <span class="murojaah-legend-item"><span class="murojaah-legend-dot" style="background:var(--ok)"></span>Selesai</span>
+                <span class="murojaah-legend-item"><span class="murojaah-legend-dot" style="background:#F59E0B"></span>Sebagian</span>
+                <span class="murojaah-legend-item"><span class="murojaah-legend-dot" style="background:var(--surface-3);border:1px solid var(--border)"></span>Belum</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Riwayat Putaran Khatam</h3>
+                  <div class="muted-xs">Cek jumlah khatam berdasarkan rentang waktu</div>
+                </div>
+              </div>
+              <div id="mr-khatam-chips" class="chip-scroll">
+                <button type="button" class="filter-chip active" data-mr-range="ALL">Semua</button>
+                <button type="button" class="filter-chip" data-mr-range="MONTH">Bulan Ini</button>
+                <button type="button" class="filter-chip" data-mr-range="YEAR">Tahun Ini</button>
+                <button type="button" class="filter-chip" data-mr-range="CUSTOM">Pilih Rentang</button>
+              </div>
+              <div id="mr-khatam-custom-wrap" class="grid-2 mb-12 hidden">
+                <div>
+                  <label for="mr-khatam-from" class="field-label">Dari Tanggal</label>
+                  <input type="date" id="mr-khatam-from" class="input" />
+                </div>
+                <div>
+                  <label for="mr-khatam-to" class="field-label">Sampai Tanggal</label>
+                  <input type="date" id="mr-khatam-to" class="input" />
+                </div>
+              </div>
+              <div id="mr-khatam-range-stat" class="khatam-range-banner"></div>
+              <div id="mr-khatam-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Riwayat Sesi Murajaah</h3>
+                  <div class="muted-xs">Catatan halaman per sesi terbaru</div>
+                </div>
+              </div>
+              <div id="mr-history-list"></div>
+              <button type="button" id="btn-mr-history-more" class="btn btn-secondary btn-sm btn-full mt-8 hidden">Tampilkan Lebih Banyak</button>
+            </div>
+          `;
+          pustakaView.appendChild(pane);
+        }
+
+        // 2. Tab Murajaah di Bottom Sheet + Catat
+        const catatSheet = document.getElementById("sheet-catat");
+        if (catatSheet && !document.getElementById("catat-pane-murojaah")) {
+          const seg = catatSheet.querySelector(".seg-control");
+          const firstBtn = seg && seg.firstElementChild;
+          if (seg && firstBtn) {
+            seg.classList.add("compact-5");
+            const mrTabBtn = document.createElement("button");
+            mrTabBtn.type = "button";
+            mrTabBtn.className = "seg-btn";
+            mrTabBtn.dataset.catatTab = "murojaah";
+            mrTabBtn.textContent = "Murajaah";
+            seg.insertBefore(mrTabBtn, firstBtn);
+          }
+
+          const body = catatSheet.querySelector(".sheet-body");
+          if (body) {
+            const pane = document.createElement("div");
+            pane.id = "catat-pane-murojaah";
+            pane.className = "hidden";
+            pane.innerHTML = `
+              <form id="catat-murojaah-form" class="form-stack">
+                <div id="catat-murojaah-date-info" class="muted-xs"></div>
+                <div>
+                  <label for="catat-murojaah-juz" class="field-label">Pilih Juz (Mushaf Madinah 604 Hal)</label>
+                  <select id="catat-murojaah-juz" class="select"></select>
+                </div>
+                <div id="catat-murojaah-juz-info" class="murojaah-juz-info"></div>
+                <div class="seg-control soft" style="margin-bottom:0">
+                  <button type="button" class="seg-btn active" data-mr-mode="full">1 Juz Penuh</button>
+                  <button type="button" class="seg-btn" data-mr-mode="partial">Sebagian Halaman</button>
+                </div>
+                <div id="catat-murojaah-partial-wrap" class="form-stack hidden">
+                  <div class="grid-2">
+                    <div>
+                      <label for="catat-murojaah-start" class="field-label">Dari Hal (per Juz)</label>
+                      <input type="number" id="catat-murojaah-start" class="input mono" inputmode="numeric" min="1" max="23" value="1" />
+                    </div>
+                    <div>
+                      <label for="catat-murojaah-end" class="field-label">Sampai Hal (per Juz)</label>
+                      <input type="number" id="catat-murojaah-end" class="input mono" inputmode="numeric" min="1" max="23" value="10" />
+                    </div>
+                  </div>
+                  <div id="catat-murojaah-quick-row" class="stepper-row"></div>
+                </div>
+                <div id="catat-murojaah-preview" class="murojaah-preview-box"></div>
+                <button type="submit" id="btn-submit-catat-murojaah" class="btn btn-primary btn-full mt-4">Simpan Murajaah</button>
+              </form>
+            `;
+            body.insertBefore(pane, body.firstChild);
+          }
+        }
+
+        // 3. Opsi murojaah_log di Manajer Kebiasaan
+        const hmTipe = document.getElementById("hm-tipe");
+        if (hmTipe && !hmTipe.querySelector('option[value="murojaah_log"]')) {
+          const opt = document.createElement("option");
+          opt.value = "murojaah_log";
+          opt.textContent = "Log Murajaah (Halaman & Juz)";
+          hmTipe.appendChild(opt);
+        }
+
+        // 4. Sub-label estimasi juz di kartu Analisa Bulanan
+        const anTotMr = document.getElementById("an-tot-murojaah");
+        if (anTotMr && !document.getElementById("an-tot-murojaah-sub")) {
+          const sub = document.createElement("div");
+          sub.id = "an-tot-murojaah-sub";
+          sub.className = "eval-sub";
+          anTotMr.insertAdjacentElement("afterend", sub);
+        }
+      }
+
+      // Bersihkan cache analisa lama (sebelum v2.2.0) sekali saja agar format halaman & juz langsung segar
+      (function purgeLegacyAnalyticsCache_() {
+        try {
+          const store = loadJson_(STORAGE_KEYS.ANALYTICS_CACHE, {});
+          let changed = false;
+          Object.keys(store).forEach((k) => {
+            if (!store[k] || !store[k].murojaahSummary) {
+              delete store[k];
+              changed = true;
+            }
+          });
+          if (changed) localStorage.setItem(STORAGE_KEYS.ANALYTICS_CACHE, JSON.stringify(store));
+        } catch (e) {}
+      })();
+
+      injectMurojaahDom_();
+
+      /* --- B. FORM CATAT MUROJAAH --- */
+      function getSummary_() {
+        if (!state.bootstrap) return computeMurojaahSummaryLocal_([]);
+        if (!state.bootstrap.murojaahSummary) {
+          state.bootstrap.murojaahSummary = computeMurojaahSummaryLocal_(state.bootstrap.murojaahAll || []);
+        }
+        return state.bootstrap.murojaahSummary;
+      }
+
+      function populateMurojaahJuzSelect_(selectedJuz) {
+        const sel = document.getElementById("catat-murojaah-juz");
+        if (!sel) return;
+        const summary = getSummary_();
+        const statusMap = {};
+        (summary.juzStatus || []).forEach((x) => { statusMap[x.juz] = x; });
+        const pick = Math.max(1, Math.min(30, Math.floor(Number(selectedJuz || sel.value || 1))));
+
+        const opts = [];
+        for (let j = 1; j <= 30; j++) {
+          const info = statusMap[j] || { maxPages: getJuzMaxPages_(j), donePages: 0, status: "belum" };
+          const mark = info.status === "selesai"
+            ? " ✓"
+            : info.status === "sebagian"
+              ? ` • ${info.donePages}/${info.maxPages}`
+              : "";
+          opts.push(`<option value="${j}" ${j === pick ? "selected" : ""}>Juz ${j} (${info.maxPages} hal)${mark}</option>`);
+        }
+        sel.innerHTML = opts.join("");
+      }
+
+      function setMurojaahInputMode_(mode) {
+        state.murojaahInputMode = mode === "partial" ? "partial" : "full";
+        document.querySelectorAll("[data-mr-mode]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.mrMode === state.murojaahInputMode)
+        );
+        const wrap = document.getElementById("catat-murojaah-partial-wrap");
+        if (wrap) wrap.classList.toggle("hidden", state.murojaahInputMode !== "partial");
+        refreshMurojaahFormMeta_();
+      }
+
+      function renderMurojaahQuickPresets_(maxP) {
+        const row = document.getElementById("catat-murojaah-quick-row");
+        if (!row) return;
+        const half = Math.floor(maxP / 2);
+        row.innerHTML = `
+          <button type="button" class="quick-pill" data-mr-preset="1-${half}">Hal 1–${half}</button>
+          <button type="button" class="quick-pill" data-mr-preset="${half + 1}-${maxP}">Hal ${half + 1}–${maxP}</button>
+          <button type="button" class="quick-pill" data-mr-add="5">+5 Hal</button>
+          <button type="button" class="quick-pill" data-mr-add="10">+10 Hal</button>
+        `;
+        row.querySelectorAll("[data-mr-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const [s, e] = btn.dataset.mrPreset.split("-").map(Number);
+            document.getElementById("catat-murojaah-start").value = s;
+            document.getElementById("catat-murojaah-end").value = e;
+            refreshMurojaahFormMeta_();
+          });
+        });
+        row.querySelectorAll("[data-mr-add]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const add = Number(btn.dataset.mrAdd);
+            const startInp = document.getElementById("catat-murojaah-start");
+            const endInp = document.getElementById("catat-murojaah-end");
+            const s = Math.max(1, Math.min(maxP, Math.floor(Number(startInp.value || 1))));
+            const nextEnd = Math.min(maxP, s + add - 1);
+            startInp.value = s;
+            endInp.value = nextEnd;
+            refreshMurojaahFormMeta_();
+          });
+        });
+      }
+
+      function refreshMurojaahFormMeta_() {
+        const sel = document.getElementById("catat-murojaah-juz");
+        const startInp = document.getElementById("catat-murojaah-start");
+        const endInp = document.getElementById("catat-murojaah-end");
+        const infoEl = document.getElementById("catat-murojaah-juz-info");
+        const previewEl = document.getElementById("catat-murojaah-preview");
+        const submitBtn = document.getElementById("btn-submit-catat-murojaah");
+        if (!sel || !startInp || !endInp || !infoEl || !previewEl || !submitBtn) return;
+
+        const juz = Math.max(1, Math.min(30, Math.floor(Number(sel.value || 1))));
+        const maxP = getJuzMaxPages_(juz);
+        startInp.max = String(maxP);
+        endInp.max = String(maxP);
+
+        const summary = getSummary_();
+        const jInfo = (summary.juzStatus || []).find((x) => x.juz === juz) || {
+          juz, maxPages: maxP, donePages: 0, status: "belum", coveredRanges: "", nextSuggestedStart: 1
+        };
+
+        if (jInfo.status === "selesai") {
+          infoEl.innerHTML = `<strong>Putaran #${summary.activeRound}:</strong> Juz ${juz} sudah selesai (${maxP}/${maxP} hal). Mengulang tetap menambah total halaman harian.`;
+        } else if (jInfo.status === "sebagian") {
+          infoEl.innerHTML = `<strong>Putaran #${summary.activeRound}:</strong> Juz ${juz} sudah terbaca hal <strong>${esc(jInfo.coveredRanges)}</strong> (${jInfo.donePages}/${maxP} hal).`;
+        } else {
+          infoEl.innerHTML = `<strong>Putaran #${summary.activeRound}:</strong> Juz ${juz} terdiri dari <strong>${maxP} halaman</strong> (belum dibaca di putaran ini).`;
+        }
+
+        renderMurojaahQuickPresets_(maxP);
+
+        if (state.murojaahInputMode === "full") {
+          previewEl.textContent = `Akan dicatat: ${maxP} halaman — Juz ${juz} Penuh (Hal 1–${maxP})`;
+          submitBtn.textContent = `Simpan Murajaah (+${maxP} Halaman)`;
+          submitBtn.disabled = false;
+        } else {
+          const s = Math.floor(Number(startInp.value || 0));
+          const e = Math.floor(Number(endInp.value || 0));
+          if (s < 1 || s > maxP || e < s || e > maxP) {
+            previewEl.textContent = `Rentang halaman Juz ${juz} harus di antara 1 sampai ${maxP} (Dari ≤ Sampai).`;
+            submitBtn.textContent = "Periksa Nomor Halaman";
+            submitBtn.disabled = true;
+          } else {
+            const jml = e - s + 1;
+            const rangeTxt = s === e ? `Hal ${s}` : `Hal ${s}–${e}`;
+            previewEl.textContent = `Akan dicatat: ${jml} halaman — Juz ${juz} (${rangeTxt})`;
+            submitBtn.textContent = `Simpan Murajaah (+${jml} Halaman)`;
+            submitBtn.disabled = false;
+          }
+        }
+      }
+
+      function prepareMurojaahForm_(preselectJuz) {
+        const dateEl = document.getElementById("catat-murojaah-date-info");
+        if (dateEl && state.activeDate) {
+          dateEl.textContent = `Tanggal catatan: ${getDayOfWeekIndo(state.activeDate)}, ${formatIndoDate(state.activeDate)}`;
+        }
+        populateMurojaahJuzSelect_(preselectJuz);
+        const sel = document.getElementById("catat-murojaah-juz");
+        const juz = Math.max(1, Math.min(30, Math.floor(Number((sel && sel.value) || 1))));
+        const maxP = getJuzMaxPages_(juz);
+        const jInfo = (getSummary_().juzStatus || []).find((x) => x.juz === juz);
+
+        const startInp = document.getElementById("catat-murojaah-start");
+        const endInp = document.getElementById("catat-murojaah-end");
+        if (jInfo && jInfo.status === "sebagian") {
+          startInp.value = jInfo.nextSuggestedStart || 1;
+          endInp.value = maxP;
+          setMurojaahInputMode_("partial");
+        } else {
+          startInp.value = 1;
+          endInp.value = maxP;
+          setMurojaahInputMode_("full");
+        }
+      }
+
+      function syncMurojaahDatesFromAll_() {
+        if (!state.bootstrap) return;
+        const all = state.bootstrap.murojaahAll || [];
+        state.bootstrap.murojaahLogsToday = all.filter((m) => m.tanggal_logis === state.bootstrap.today);
+        state.bootstrap.murojaahLogsYesterday = all.filter((m) => m.tanggal_logis === state.bootstrap.yesterday);
+        state.murojaahLogsByDate[state.bootstrap.today] = state.bootstrap.murojaahLogsToday;
+        state.murojaahLogsByDate[state.bootstrap.yesterday] = state.bootstrap.murojaahLogsYesterday;
+        Object.keys(state.loadedDates || {}).forEach((d) => {
+          state.murojaahLogsByDate[d] = all.filter((m) => m.tanggal_logis === d);
+        });
+      }
+
+      async function handleCatatMurojaahSubmit_(e) {
+        e.preventDefault();
+        if (!state.bootstrap) return;
+
+        const juz = Math.max(1, Math.min(30, Math.floor(Number(document.getElementById("catat-murojaah-juz").value || 1))));
+        const maxP = getJuzMaxPages_(juz);
+        const isFull = state.murojaahInputMode === "full";
+        const halMulai = isFull ? 1 : Math.floor(Number(document.getElementById("catat-murojaah-start").value || 0));
+        const halAkhir = isFull ? maxP : Math.floor(Number(document.getElementById("catat-murojaah-end").value || 0));
+
+        if (halMulai < 1 || halMulai > maxP || halAkhir < halMulai || halAkhir > maxP) {
+          toast(`Halaman untuk Juz ${juz} harus antara 1 sampai ${maxP}.`);
+          return;
+        }
+
+        const jmlHal = halAkhir - halMulai + 1;
+        const tgl = state.activeDate || state.bootstrap.today;
+        const prevSummary = getSummary_();
+        const tmpId = "tmp_mr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const tmpItem = {
+          murojaah_id: tmpId,
+          tanggal_logis: tgl,
+          juz,
+          hal_mulai: halMulai,
+          hal_akhir: halAkhir,
+          jumlah_halaman: jmlHal,
+          putaran_ke: prevSummary.activeRound || 1,
+          updated_at: new Date().toISOString()
+        };
+
+        hapticV34_("success");
+
+        state.bootstrap.murojaahAll = [tmpItem, ...(state.bootstrap.murojaahAll || [])];
+        state.bootstrap.murojaahSummary = computeMurojaahSummaryLocal_(state.bootstrap.murojaahAll);
+        syncMurojaahDatesFromAll_();
+
+        const mrHabit = getMurojaahHabitDef_();
+        state.habitAnim = {
+          id: mrHabit ? mrHabit.habit_id : "",
+          type: "murojaah_log",
+          deltaText: `+${jmlHal} hal`,
+          justChecked: false
+        };
+        delete state.analyticsCache[tgl.slice(0, 7)];
+
+        const justKhatamLocal = state.bootstrap.murojaahSummary.totalKhatam > prevSummary.totalKhatam;
+        closeSheet("sheet-catat");
+        renderAll();
+
+        if (justKhatamLocal) {
+          toast(`Alhamdulillah! Khatam Putaran #${prevSummary.activeRound} selesai!`);
+        } else {
+          toast(`Murajaah Juz ${juz} (+${jmlHal} hal) dicatat`);
+        }
+
+        setSyncStatus("busy", "Menyimpan murajaah...");
+        const mySeq = ++murojaahOpSeq;
+        state.pendingMurojaahOps++;
+        let failed = false;
+
+        try {
+          const res = await apiCall("manageMurojaah", {
+            op: "add",
+            tanggal_logis: tgl,
+            juz,
+            mode: isFull ? "full" : "partial",
+            hal_mulai: halMulai,
+            hal_akhir: halAkhir
+          });
+
+          if (mySeq === murojaahOpSeq && state.bootstrap) {
+            state.bootstrap.murojaahAll = res.murojaahAll || [];
+            state.bootstrap.murojaahSummary = res.murojaahSummary || computeMurojaahSummaryLocal_(state.bootstrap.murojaahAll);
+            syncMurojaahDatesFromAll_();
+            if (res.streak) state.bootstrap.streak = res.streak;
+            if (Array.isArray(res.heatmapMonth)) state.bootstrap.heatmapMonth = res.heatmapMonth;
+            syncServerJurnalAndCache(res.jurnal);
+            delete state.analyticsCache[(res.affectedDate || tgl).slice(0, 7)];
+            state.habitAnim = null;
+            renderAll();
+            if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
+          }
+        } catch (err) {
+          failed = true;
+          if (state.bootstrap) {
+            state.bootstrap.murojaahAll = (state.bootstrap.murojaahAll || []).filter((m) => m.murojaah_id !== tmpId);
+            state.bootstrap.murojaahSummary = computeMurojaahSummaryLocal_(state.bootstrap.murojaahAll);
+            syncMurojaahDatesFromAll_();
+            state.habitAnim = null;
+            renderAll();
+          }
+          setSyncStatus("err", "Gagal simpan");
+          toast("Gagal menyimpan murajaah: " + err.message);
+        } finally {
+          state.pendingMurojaahOps = Math.max(0, state.pendingMurojaahOps - 1);
+          if (!failed) syncOkIfIdle_();
+        }
+      }
+
+      async function deleteMurojaahLog_(murojaahId) {
+        if (String(murojaahId).startsWith("tmp_")) {
+          toast("Tunggu sinkronisasi selesai sebentar...");
+          return;
+        }
+        if (!confirm("Hapus catatan sesi murajaah ini?")) return;
+        hapticV34_("warn");
+        setSyncStatus("busy", "Menghapus...");
+        const mySeq = ++murojaahOpSeq;
+        state.pendingMurojaahOps++;
+        let failed = false;
+
+        try {
+          const res = await apiCall("manageMurojaah", {
+            op: "delete",
+            murojaah_id: murojaahId,
+            tanggal_logis: state.activeDate
+          });
+          if (mySeq === murojaahOpSeq && state.bootstrap) {
+            state.bootstrap.murojaahAll = res.murojaahAll || [];
+            state.bootstrap.murojaahSummary = res.murojaahSummary || computeMurojaahSummaryLocal_(state.bootstrap.murojaahAll);
+            syncMurojaahDatesFromAll_();
+            if (res.streak) state.bootstrap.streak = res.streak;
+            if (Array.isArray(res.heatmapMonth)) state.bootstrap.heatmapMonth = res.heatmapMonth;
+            syncServerJurnalAndCache(res.jurnal);
+            delete state.analyticsCache[(res.affectedDate || state.activeDate).slice(0, 7)];
+            renderAll();
+            if (state.activeTab === "analisa") loadAnalyticsForPeriod(state.analisaPeriode, true, 0);
+            toast("Sesi murajaah dihapus");
+          }
+        } catch (err) {
+          failed = true;
+          setSyncStatus("err", "Gagal");
+          toast(err.message);
+        } finally {
+          state.pendingMurojaahOps = Math.max(0, state.pendingMurojaahOps - 1);
+          if (!failed) syncOkIfIdle_();
+        }
+      }
+
+      /* --- C. RENDER TAB PUSTAKA -> MURAJAAH --- */
+      function renderPustakaMurojaah_() {
+        if (!state.bootstrap || !document.getElementById("pustaka-pane-murojaah")) return;
+        const summary = getSummary_();
+        const all = state.bootstrap.murojaahAll || [];
+        const today = state.bootstrap.today;
+
+        document.getElementById("mr-round-kicker").textContent = `Putaran Khatam #${summary.activeRound}`;
+        document.getElementById("mr-stat-khatam").textContent = `${summary.totalKhatam}x`;
+        document.getElementById("mr-stat-juz").textContent = `${summary.activeDoneJuz}/30`;
+        document.getElementById("mr-stat-pages").textContent = `${summary.activeDonePages}/604`;
+        document.getElementById("mr-round-bar").style.width = `${Math.min(100, summary.activePercent || 0)}%`;
+        document.getElementById("mr-round-foot-left").textContent = summary.activeStartDate
+          ? `Mulai putaran: ${formatIndoDate(summary.activeStartDate)}`
+          : "Putaran baru siap dimulai";
+        document.getElementById("mr-round-foot-right").textContent = `Total: ${formatHalAndJuz_(summary.totalPagesAllTime)}`;
+
+        // Peta 30 Juz
+        document.getElementById("mr-juz-card-title").textContent = `Peta 30 Juz (Putaran #${summary.activeRound})`;
+        const grid = document.getElementById("mr-juz-grid");
+        grid.innerHTML = (summary.juzStatus || []).map((j) => {
+          const cls = j.status === "selesai" ? "juz-done" : j.status === "sebagian" ? "juz-partial" : "";
+          const sub = j.status === "sebagian"
+            ? `${j.donePages}/${j.maxPages}`
+            : j.status === "selesai"
+              ? "✓"
+              : `${j.maxPages}h`;
+          return `
+            <button type="button" class="juz-cell ${cls}" data-pick-juz="${j.juz}" title="Juz ${j.juz} (${j.donePages}/${j.maxPages} hal)">
+              <span class="juz-num">${j.juz}</span>
+              <span class="juz-sub">${sub}</span>
+            </button>
+          `;
+        }).join("");
+
+        grid.querySelectorAll("[data-pick-juz]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            hapticV34_("light");
+            openCatatSheet("murojaah", Number(btn.dataset.pickJuz));
+          });
+        });
+
+        // Riwayat Putaran Khatam + Filter Rentang Waktu
+        const filter = state.murojaahKhatamFilter;
+        document.querySelectorAll("[data-mr-range]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.mrRange === filter)
+        );
+        const customWrap = document.getElementById("mr-khatam-custom-wrap");
+        customWrap.classList.toggle("hidden", filter !== "CUSTOM");
+
+        let fromDate = "";
+        let toDate = "";
+        let rangeLabel = "Sepanjang Waktu";
+        if (filter === "MONTH") {
+          fromDate = today.slice(0, 7) + "-01";
+          toDate = today;
+          rangeLabel = formatPeriodeLabel(today.slice(0, 7));
+        } else if (filter === "YEAR") {
+          fromDate = today.slice(0, 4) + "-01-01";
+          toDate = today;
+          rangeLabel = "Tahun " + today.slice(0, 4);
+        } else if (filter === "CUSTOM") {
+          if (!state.murojaahKhatamFrom) state.murojaahKhatamFrom = today.slice(0, 7) + "-01";
+          if (!state.murojaahKhatamTo) state.murojaahKhatamTo = today;
+          fromDate = state.murojaahKhatamFrom;
+          toDate = state.murojaahKhatamTo;
+          const inpF = document.getElementById("mr-khatam-from");
+          const inpT = document.getElementById("mr-khatam-to");
+          if (document.activeElement !== inpF) inpF.value = fromDate;
+          if (document.activeElement !== inpT) inpT.value = toDate;
+          rangeLabel = `${formatShortDate(fromDate)} – ${formatShortDate(toDate)}`;
+        }
+
+        const matchedRounds = (summary.completedRounds || []).filter((r) => {
+          if (fromDate && r.tanggal_selesai < fromDate) return false;
+          if (toDate && r.tanggal_selesai > toDate) return false;
+          return true;
+        });
+
+        const matchedPages = all
+          .filter((m) => (!fromDate || m.tanggal_logis >= fromDate) && (!toDate || m.tanggal_logis <= toDate))
+          .reduce((s, m) => s + Number(m.jumlah_halaman || 0), 0);
+
+        document.getElementById("mr-khatam-range-stat").innerHTML = `
+          <span>${esc(rangeLabel)}: <strong class="mono">${matchedRounds.length}x Khatam</strong></span>
+          <span class="mono">${formatHalAndJuz_(matchedPages)}</span>
+        `;
+
+        const kList = document.getElementById("mr-khatam-list");
+        if (matchedRounds.length === 0) {
+          kList.innerHTML = `<div class="muted-sm">Belum ada putaran khatam selesai pada rentang ini. Lengkapi 30 juz untuk mencatat khatam otomatis.</div>`;
+        } else {
+          kList.innerHTML = matchedRounds.map((r) => `
+            <div class="khatam-round-item">
+              <div style="min-width:0">
+                <div style="font-weight:800;font-size:0.86rem">Khatam Putaran #${r.putaran_ke}</div>
+                <div class="muted-xs mt-4">${formatIndoDate(r.tanggal_mulai)} – ${formatIndoDate(r.tanggal_selesai)}</div>
+                <div class="muted-xs mono">${formatNumId(r.total_halaman)} hal • ${r.total_sesi} sesi</div>
+              </div>
+              <span class="tag-chip tag-ok mono">${r.durasi_hari} hari</span>
+            </div>
+          `).join("");
+        }
+
+        // Riwayat Sesi Terbaru
+        const hWrap = document.getElementById("mr-history-list");
+        const moreBtn = document.getElementById("btn-mr-history-more");
+        if (all.length === 0) {
+          hWrap.innerHTML = `<div class="muted-sm">Belum ada sesi murajaah tercatat. Ketuk <strong>+ Catat</strong> atau pilih nomor juz di atas.</div>`;
+          moreBtn.classList.add("hidden");
+        } else {
+          const shown = all.slice(0, state.murojaahHistoryLimit);
+          hWrap.innerHTML = shown.map((m) => {
+            const maxP = getJuzMaxPages_(m.juz);
+            const isFull = m.hal_mulai === 1 && m.hal_akhir === maxP;
+            const rangeTxt = isFull
+              ? "Penuh"
+              : (m.hal_mulai === m.hal_akhir ? `Hal ${m.hal_mulai}` : `Hal ${m.hal_mulai}–${m.hal_akhir}`);
+            return `
+              <div class="sub-entry" style="margin-bottom:6px">
+                <div style="min-width:0">
+                  <div><strong>Juz ${m.juz}</strong> • ${rangeTxt} • <span class="mono">${m.jumlah_halaman} hal</span></div>
+                  <div class="muted-xs">${formatIndoDate(m.tanggal_logis)} • Putaran #${m.putaran_ke}</div>
+                </div>
+                <button type="button" class="icon-action-btn del" data-del-mr-hist="${esc(m.murojaah_id)}" title="Hapus">${ICONS.trash}</button>
+              </div>
+            `;
+          }).join("");
+
+          hWrap.querySelectorAll("[data-del-mr-hist]").forEach((btn) => {
+            btn.addEventListener("click", () => deleteMurojaahLog_(btn.dataset.delMrHist));
+          });
+
+          const hasMore = all.length > state.murojaahHistoryLimit;
+          moreBtn.classList.toggle("hidden", !hasMore);
+          if (hasMore) moreBtn.textContent = `Tampilkan Lebih Banyak (${all.length - state.murojaahHistoryLimit} lagi)`;
+        }
+      }
+
+      /* --- D. OVERRIDE FUNGSI INTI SEBELUM DOMContentLoaded --- */
+      const _origApplyBootstrapData = applyBootstrapData;
+      applyBootstrapData = function(data) {
+        data.murojaahAll = Array.isArray(data.murojaahAll) ? data.murojaahAll : [];
+        data.murojaahSummary = data.murojaahSummary || computeMurojaahSummaryLocal_(data.murojaahAll);
+        _origApplyBootstrapData(data);
+        state.murojaahLogsByDate[data.today] = Array.isArray(data.murojaahLogsToday)
+          ? data.murojaahLogsToday
+          : data.murojaahAll.filter((m) => m.tanggal_logis === data.today);
+        state.murojaahLogsByDate[data.yesterday] = Array.isArray(data.murojaahLogsYesterday)
+          ? data.murojaahLogsYesterday
+          : data.murojaahAll.filter((m) => m.tanggal_logis === data.yesterday);
+        Object.keys(state.loadedDates || {}).forEach((d) => {
+          if (d !== data.today && d !== data.yesterday) {
+            state.murojaahLogsByDate[d] = data.murojaahAll.filter((m) => m.tanggal_logis === d);
+          }
+        });
+      };
+
+      selectActiveDate = async function(targetDate) {
+        if (!state.bootstrap || !targetDate) return;
+        if (targetDate > state.bootstrap.today) return;
+
+        state.activeDate = targetDate;
+        state.activeBlock = targetDate === state.bootstrap.today ? detectCurrentWibBlock() : "ALL";
+
+        if (!state.loadedDates[targetDate]) {
+          setSyncStatus("busy", "Memuat tanggal...");
+          try {
+            const snap = await apiCall("getDaySnapshot", { tanggal_logis: targetDate });
+            seedDateStore_(targetDate, snap.logs, snap.jurnal, snap.readLogs, snap.faedah);
+            state.murojaahLogsByDate[targetDate] = Array.isArray(snap.murojaahLogs)
+              ? snap.murojaahLogs
+              : (state.bootstrap.murojaahAll || []).filter((m) => m.tanggal_logis === targetDate);
+            syncOkIfIdle_();
+          } catch (err) {
+            seedDateStore_(targetDate, [], null, [], []);
+            state.murojaahLogsByDate[targetDate] = (state.bootstrap.murojaahAll || []).filter((m) => m.tanggal_logis === targetDate);
+            setSyncStatus("err", "Offline");
+            toast("Gagal memuat riwayat tanggal: " + err.message);
+          }
+        }
+
+        renderPeriodBar();
+        renderBeranda();
+      };
+
+      const _origSyncOkIfIdle = syncOkIfIdle_;
+      syncOkIfIdle_ = function() {
+        if (state.pendingMurojaahOps > 0) return;
+        return _origSyncOkIfIdle();
+      };
+
+      const _origHandleLogout = handleLogout;
+      handleLogout = function() {
+        if (state.pendingMurojaahOps > 0) {
+          toast("Tunggu sinkronisasi murajaah selesai sebentar...");
+          return;
+        }
+        const res = _origHandleLogout();
+        if (!state.token) {
+          state.murojaahLogsByDate = {};
+          state.pendingMurojaahOps = 0;
+        }
+        return res;
+      };
+
+      const _origHandleClearCache = handleClearCache;
+      handleClearCache = async function() {
+        if (state.pendingMurojaahOps > 0) {
+          toast("Tunggu sinkronisasi selesai sebelum membersihkan cache.");
+          return;
+        }
+        return _origHandleClearCache();
+      };
+
+      // Mirror persis mesin skor Code.gs v2.2.0
+      computeLocalScore = function(tgl) {
+        const b = state.bootstrap;
+        if (!b || !tgl) return null;
+
+        const hari = getDayOfWeekIndo(tgl);
+        const modeJadwal = (state.metaByDate[tgl] && state.metaByDate[tgl].mode_jadwal) || b.config.mode_aktif || "Normal";
+        const logs = state.logsByDate[tgl] || {};
+        const habits = (b.habits || []).filter((h) => isHabitApplicableOnDate(h, tgl));
+
+        const readLogs = state.readLogsByDate[tgl] || [];
+        const totalHalBaca = readLogs.reduce((acc, r) => acc + Number(r.jumlah_halaman || 0), 0);
+        const faedahList = state.faedahByDate[tgl] || [];
+        const jumlahFaedah = faedahList.length;
+
+        const hasMrLog = habits.some((h) => h.tipe_input === "murojaah_log");
+        let totalMurojaah = hasMrLog ? getTotalMurojaahPagesForDate_(tgl) : 0;
+
+        let bobotTercapai = 0, bobotMaksimal = 0;
+        let countSelesai = 0, countLewat = 0, countDinas = 0;
+        let totalSedekah = 0;
+        let devRatioSum = 0, devCount = 0;
+
+        habits.forEach((h) => {
+          const log = logs[h.habit_id];
+
+          if (!hasMrLog && h.tipe_input === "angka" && log) {
+            const isMuroja = String(h.satuan || "").toLowerCase().includes("juz") ||
+              String(h.nama || "").toLowerCase().includes("muroja") ||
+              String(h.nama || "").toLowerCase().includes("muraja");
+            if (isMuroja) totalMurojaah += Math.max(0, Number(log.nilai_angka || 0));
+          }
+
+          if (h.sifat === "wajib") {
+            if (isHabitScheduledOff(h, hari, modeJadwal) || (log && log.status === "Libur")) return;
+            if (log && log.status === "Tugas Dinas") {
+              countDinas++;
+              return;
+            }
+
+            const bobotEff = (log && log.bobot_snapshot !== "" && Number(log.bobot_snapshot) > 0)
+              ? Number(log.bobot_snapshot)
+              : Number(h.bobot || 1);
+            bobotMaksimal += bobotEff;
+
+            let ratio = 0;
+            if (h.tipe_input === "murojaah_log") {
+              ratio = Math.min(1, Math.max(0, totalMurojaah) / Math.max(1, Number(h.target_angka || 40)));
+            } else if (log) {
+              if (h.tipe_input === "sholat") {
+                if (log.status === "Berjama'ah") ratio = 1;
+                else if (log.status === "Sendiri") ratio = 0.8;
+              } else if (h.tipe_input === "checkbox") {
+                ratio = (log.status === "Selesai" || log.status === true) ? 1 : 0;
+              } else if (h.tipe_input === "angka") {
+                ratio = Math.min(1, Math.max(0, Number(log.nilai_angka || 0)) / Math.max(0.01, Number(h.target_angka || 1)));
+              }
+            }
+            bobotTercapai += bobotEff * ratio;
+            if (ratio >= 0.8) countSelesai++;
+            else countLewat++;
+          } else if (h.sifat === "pengembangan") {
+            devCount++;
+            let ratio = 0;
+            if (h.tipe_input === "buku_log") {
+              ratio = Math.min(1, totalHalBaca / Math.max(1, Number(h.target_angka || 5)));
+            } else if (h.tipe_input === "faedah_log") {
+              ratio = Math.min(1, jumlahFaedah / Math.max(1, Number(h.target_angka || 1)));
+            } else if (h.tipe_input === "murojaah_log") {
+              ratio = Math.min(1, totalMurojaah / Math.max(1, Number(h.target_angka || 40)));
+            } else if (h.tipe_input === "nominal") {
+              const nom = log ? Math.max(0, Number(log.nilai_angka || 0)) : 0;
+              totalSedekah += nom;
+              ratio = nom > 0 ? 1 : 0;
+            } else if (h.tipe_input === "checkbox") {
+              ratio = (log && (log.status === "Selesai" || log.status === true)) ? 1 : 0;
+            } else if (h.tipe_input === "angka") {
+              const val = log ? Math.max(0, Number(log.nilai_angka || 0)) : 0;
+              ratio = Math.min(1, val / Math.max(0.01, Number(h.target_angka || 1)));
+            }
+            devRatioSum += ratio;
+          }
+        });
+
+        let skorDisiplin = null;
+        let predikat = "Libur/Dinas Penuh";
+        if (bobotMaksimal > 0) {
+          skorDisiplin = Math.round((bobotTercapai / bobotMaksimal) * 10000) / 100;
+          if (skorDisiplin >= 85) predikat = "Mumtaz";
+          else if (skorDisiplin >= 70) predikat = "Jayyid Jiddan";
+          else if (skorDisiplin >= 50) predikat = "Maqbul";
+          else predikat = "Perlu Perbaikan";
+        }
+
+        const indeksDev = devCount > 0 ? Math.round((devRatioSum / devCount) * 10000) / 100 : 0;
+
+        return {
+          skorDisiplin,
+          predikat,
+          bobotTercapai: Math.round(bobotTercapai * 10) / 10,
+          bobotMaksimal: Math.round(bobotMaksimal * 10) / 10,
+          indeksDev,
+          countSelesai,
+          countLewat,
+          countDinas,
+          hasMurojaahLogHabit: hasMrLog,
+          totalMurojaah: Math.round(totalMurojaah * 100) / 100,
+          totalHalBaca,
+          totalSedekah,
+          jumlahFaedah
+        };
+      };
+
+      countIncompleteInBlock = function(tgl, blockId) {
+        const hari = getDayOfWeekIndo(tgl);
+        const mode = (state.metaByDate[tgl] && state.metaByDate[tgl].mode_jadwal) || "Normal";
+        const logs = state.logsByDate[tgl] || {};
+        const totalMrHal = getTotalMurojaahPagesForDate_(tgl);
+        let count = 0;
+
+        (state.bootstrap.habits || []).forEach((h) => {
+          if (h.blok_waktu !== blockId || h.sifat !== "wajib") return;
+          if (!isHabitApplicableOnDate(h, tgl)) return;
+          const log = logs[h.habit_id];
+          if (isHabitScheduledOff(h, hari, mode) || (log && (log.status === "Libur" || log.status === "Tugas Dinas"))) return;
+
+          let done = false;
+          if (h.tipe_input === "murojaah_log") {
+            done = totalMrHal >= Math.max(1, Number(h.target_angka || 40));
+          } else if (log) {
+            if (h.tipe_input === "checkbox" && log.status === "Selesai") done = true;
+            else if (h.tipe_input === "sholat" && ["Berjama'ah", "Sendiri", "Terlewat"].includes(log.status)) done = true;
+            else if (h.tipe_input === "angka" && Number(log.nilai_angka || 0) >= Number(h.target_angka || 1)) done = true;
+          }
+          if (!done) count++;
+        });
+        return count;
+      };
+
+      const _origRenderHeroAndSummary = renderHeroAndSummary;
+      renderHeroAndSummary = function() {
+        _origRenderHeroAndSummary();
+        const s = computeLocalScore(state.activeDate);
+        if (s && s.hasMurojaahLogHabit) {
+          document.getElementById("summary-foot-left").textContent =
+            `Muroja'ah ${formatHalAndJuz_(s.totalMurojaah)} • Baca ${s.totalHalBaca} hal`;
+        }
+      };
+
+      const _origBuildHabitRowHtml = buildHabitRowHtml;
+      buildHabitRowHtml = function(h, log, hari, modeJadwal, tgl) {
+        if (h.tipe_input !== "murojaah_log") {
+          return _origBuildHabitRowHtml(h, log, hari, modeJadwal, tgl);
+        }
+
+        const scheduledOff = isHabitScheduledOff(h, hari, modeJadwal);
+        const status = log ? log.status : "";
+        const alasan = log ? log.alasan_izin : "";
+        const isDinas = status === "Tugas Dinas";
+        const isLibur = scheduledOff || status === "Libur";
+        const ico = getHabitIconMeta(h.kategori_bidang);
+
+        const mLogs = getMurojaahLogsForDate_(tgl);
+        const totalHal = mLogs.reduce((acc, m) => acc + Number(m.jumlah_halaman || 0), 0);
+        const targetHal = Math.max(1, Number(h.target_angka || 40));
+        const pct = Math.min(100, Math.round((totalHal / targetHal) * 100));
+        const isDone = !isLibur && !isDinas && totalHal >= targetHal;
+
+        const tierText = h.sifat === "pengembangan"
+          ? "Pengembangan"
+          : h.sifat === "opsional_non_penalti"
+            ? "Opsional"
+            : `Tier ${h.tier} • ${h.bobot} pt`;
+
+        let rightHtml = "";
+        let extraHtml = "";
+
+        if (isLibur) {
+          rightHtml = `<span class="tag-chip tag-neutral">Libur</span>`;
+        } else {
+          rightHtml = `
+            <span class="tag-chip ${isDone ? "tag-ok" : "tag-neutral"} mono">${pct}%</span>
+            <button type="button" class="dinas-mini-btn ${isDinas ? "active" : ""}" data-act="dinas" data-hid="${h.habit_id}" title="Tugas Dinas / Izin">${ICONS.briefcase}</button>
+            <button type="button" class="quick-pill primary" data-act="open-catat-murojaah">+ Catat</button>
+          `;
+
+          const entries = mLogs.map((m) => {
+            const maxP = getJuzMaxPages_(m.juz);
+            const isFull = m.hal_mulai === 1 && m.hal_akhir === maxP;
+            const rangeTxt = isFull
+              ? "Penuh"
+              : (m.hal_mulai === m.hal_akhir ? `Hal ${m.hal_mulai}` : `Hal ${m.hal_mulai}–${m.hal_akhir}`);
+            return `
+              <div class="sub-entry">
+                <span><strong>Juz ${m.juz}</strong> (${rangeTxt}) • <span class="mono">${m.jumlah_halaman} hal</span></span>
+                <button type="button" class="icon-action-btn del" data-act="del-murojaah" data-id="${esc(m.murojaah_id)}" title="Hapus">${ICONS.trash}</button>
+              </div>
+            `;
+          }).join("");
+
+          extraHtml = `
+            <div class="habit-extra">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div class="muted-xs">Tercapai <strong class="mono">${totalHal} / ${targetHal}</strong> hal${totalHal > 0 ? ` (≈ ${formatJuzApprox_(totalHal)} juz)` : ""}</div>
+                <button type="button" class="quick-pill" style="padding:3px 9px;font-size:0.68rem" data-act="open-pustaka-murojaah">Peta 30 Juz →</button>
+              </div>
+              ${entries ? `<div class="sub-entries">${entries}</div>` : ""}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="habit-row ${isDone ? "is-done" : ""} ${isDinas ? "is-dinas" : ""} ${isLibur ? "is-off" : ""}">
+            <div class="habit-main">
+              <div class="habit-ico ${ico.cls}">${ico.svg}</div>
+              <div class="habit-info">
+                <div class="habit-name">${esc(h.nama)}</div>
+                <div class="habit-meta">
+                  <span class="tier-pill">${tierText}</span>
+                  <span>•</span>
+                  <span>${esc(h.kategori_bidang)}</span>
+                </div>
+              </div>
+              <div class="habit-right">${rightHtml}</div>
+            </div>
+            ${extraHtml}
+            ${isDinas && alasan ? `<div class="dinas-note-strip" data-act="dinas" data-hid="${h.habit_id}">Dinas: ${esc(alasan)}</div>` : ""}
+          </div>
+        `;
+      };
+
+      const _origBindHabitRowEvents = bindHabitRowEvents;
+      bindHabitRowEvents = function(container, tgl) {
+        _origBindHabitRowEvents(container, tgl);
+        container.querySelectorAll('[data-act="open-catat-murojaah"]').forEach((b) =>
+          b.addEventListener("click", () => openCatatSheet("murojaah"))
+        );
+        container.querySelectorAll('[data-act="open-pustaka-murojaah"]').forEach((b) =>
+          b.addEventListener("click", () => {
+            switchTab("pustaka");
+            switchPustakaTab("murojaah");
+          })
+        );
+        container.querySelectorAll('[data-act="del-murojaah"]').forEach((b) =>
+          b.addEventListener("click", () => deleteMurojaahLog_(b.dataset.id))
+        );
+      };
+
+      const _origRenderAll = renderAll;
+      renderAll = function() {
+        _origRenderAll();
+        renderPustakaMurojaah_();
+      };
+
+      switchPustakaTab = function(tab) {
+        if (state.pustakaTab === tab) return;
+        state.pustakaTab = tab;
+        document.querySelectorAll("[data-pustaka-tab]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.pustakaTab === tab)
+        );
+        ["buku", "murojaah", "faedah"].forEach((p) => {
+          const el = document.getElementById("pustaka-pane-" + p);
+          if (el) el.classList.toggle("hidden", p !== tab);
+        });
+        if (tab === "murojaah") renderPustakaMurojaah_();
+        const activePane = document.getElementById("pustaka-pane-" + tab);
+        if (activePane) runAnim(activePane, "anim-pane");
+      };
+
+      switchCatatTab = function(tab, animate = false) {
+        const pane = document.getElementById("catat-pane-" + tab);
+        const wasHidden = pane ? pane.classList.contains("hidden") : false;
+        state.catatTab = tab;
+        document.querySelectorAll("[data-catat-tab]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.catatTab === tab)
+        );
+        ["murojaah", "baca", "faedah", "sedekah", "agenda"].forEach((p) => {
+          const el = document.getElementById("catat-pane-" + p);
+          if (el) el.classList.toggle("hidden", p !== tab);
+        });
+        if (tab === "murojaah") refreshMurojaahFormMeta_();
+        if (animate && wasHidden && pane) runAnim(pane, "anim-pane");
+      };
+
+      const _origOpenCatatSheet = openCatatSheet;
+      openCatatSheet = function(tab = "baca", preselectParam = null) {
+        if (!state.bootstrap) return;
+        prepareMurojaahForm_(tab === "murojaah" ? preselectParam : null);
+        return _origOpenCatatSheet(tab, tab === "baca" ? preselectParam : null);
+      };
+
+      // Analisa Bulanan, Mingguan & Tahunan dengan format "620 hal (≈ 30,8 juz)"
+      const _origRenderAnalyticsView = renderAnalyticsView;
+      renderAnalyticsView = function(data, chartDelayMs = 0) {
+        _origRenderAnalyticsView(data, chartDelayMs);
+        if (!data || (!hasMurojaahLogHabit_() && !data.murojaahSummary)) return;
+
+        const s = data.summary || {};
+        const totHal = Number(s.totalMurojaah || 0);
+        const anTotEl = document.getElementById("an-tot-murojaah");
+        const anSubEl = document.getElementById("an-tot-murojaah-sub");
+        if (anTotEl) anTotEl.textContent = `${formatNumId(totHal)} hal`;
+        if (anSubEl) {
+          const khTxt = s.khatamBulanIni > 0 ? ` • ${s.khatamBulanIni}x khatam` : "";
+          anSubEl.textContent = `≈ ${formatJuzApprox_(totHal)} juz${khTxt}`;
+        }
+
+        // Mingguan
+        const w = data.weeklyReview || {};
+        const includesToday = w.end === data.today;
+        const wBox = document.getElementById("weekly-review-box");
+        if (wBox) {
+          wBox.innerHTML = `
+            <div class="cumul-grid" style="margin-bottom:0">
+              <div class="cumul-box" style="background:var(--surface-2);border:none">
+                <div class="kicker">Rata-rata Disiplin</div>
+                <div class="cumul-val mono">${w.avgDisiplin !== null && w.avgDisiplin !== undefined ? formatPct(w.avgDisiplin) : "—"}</div>
+                <div class="eval-sub">${includesToday ? "Termasuk hari berjalan" : "Periode selesai"}</div>
+              </div>
+              <div class="cumul-box" style="background:var(--surface-2);border:none">
+                <div class="kicker">Pengembangan Diri</div>
+                <div class="cumul-val mono">${formatPct(w.avgDev || 0)}</div>
+                <div class="eval-sub">Baca, sedekah &amp; faedah</div>
+              </div>
+              <div class="cumul-box" style="background:var(--surface-2);border:none">
+                <div class="kicker">Muroja'ah &amp; Baca</div>
+                <div class="cumul-val mono">${formatNumId(w.totalMurojaah || 0)} hal</div>
+                <div class="eval-sub">≈ ${formatJuzApprox_(w.totalMurojaah || 0)} juz • Baca ${formatNumId(w.totalHalamanBaca || 0)} hal</div>
+              </div>
+              <div class="cumul-box" style="background:var(--surface-2);border:none">
+                <div class="kicker">Sedekah &amp; Faedah</div>
+                <div class="cumul-val mono">${state.maskSedekah ? "Rp •••••" : formatRupiah(w.totalSedekah || 0)}</div>
+                <div class="eval-sub">${w.totalFaedah || 0} faedah tercatat</div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Tahunan
+        const yWrap = document.getElementById("yearly-table-list");
+        if (yWrap) {
+          const yRows = (data.yearlySeries || []).map((m) => `
+            <div class="year-row">
+              <strong class="mono">${esc(m.label)}</strong>
+              <div class="progress-track"><div class="progress-fill" style="width:${m.avgDisiplin || 0}%"></div></div>
+              <span class="mono" style="text-align:right;font-weight:700">${m.avgDisiplin !== null ? Math.round(m.avgDisiplin) + "%" : "—"}</span>
+              <div style="text-align:right;line-height:1.25">
+                <div class="mono" style="font-weight:700;font-size:0.74rem">${formatNumId(m.totalMurojaah)} hal</div>
+                <div class="muted-xs mono" style="font-size:0.63rem">≈ ${formatJuzApprox_(m.totalMurojaah)} juz</div>
+              </div>
+            </div>
+          `).join("");
+          yWrap.innerHTML = `<div class="year-row head"><span>Bulan</span><span>Progres</span><span style="text-align:right">Disiplin</span><span style="text-align:right">Muroja'ah</span></div>` + yRows;
+        }
+      };
+
+      // Cetak PDF dengan format "620 hal (≈ 30,8 juz)" + info khatam
+      handlePrintPdf = function() {
+        const data = state.analyticsCache[state.analisaPeriode];
+        if (!data) {
+          toast("Tunggu data analisa selesai dimuat.");
+          return;
+        }
+        const cfg = (state.bootstrap && state.bootstrap.config) || {};
+        const s = data.summary || {};
+        const periodLabel = formatPeriodeLabel(data.periode);
+        const sedekahTxt = state.maskSedekah ? "Disensor" : formatRupiah(s.totalSedekah || 0);
+        const mrTxt = hasMurojaahLogHabit_()
+          ? `${formatNumId(s.totalMurojaah || 0)} hal (≈ ${formatJuzApprox_(s.totalMurojaah || 0)} juz)`
+          : `${formatNumId(s.totalMurojaah || 0)} Juz`;
+        const mrSub = `Baca ${formatNumId(s.totalHalamanBaca || 0)} hal${s.khatamBulanIni > 0 ? ` • ${s.khatamBulanIni}x khatam` : ""}`;
+
+        const bidangRows = (data.bidangBreakdown || []).map((b) =>
+          `<tr><td>${esc(b.bidang)}</td><td>${b.itemCount} item</td><td><strong>${Math.round(b.persenCapaian)}%</strong></td></tr>`
+        ).join("") || `<tr><td colspan="3">Belum ada data bidang.</td></tr>`;
+
+        const targetRows = (data.targets || []).map((t) =>
+          `<tr><td>${esc(t.judul)}</td><td>${formatNumId(t.capaian_angka)} / ${formatNumId(t.target_angka)} ${esc(t.satuan)}</td><td>${esc(t.status)}</td><td>${esc(t.catatan || "-")}</td></tr>`
+        ).join("") || `<tr><td colspan="4">Belum ada target bulanan ditetapkan.</td></tr>`;
+
+        const dinasRows = (data.dinasDetails || []).slice(0, 12).map((d) =>
+          `<tr><td>${formatIndoDate(d.tanggal_logis)}</td><td>${esc(d.nama)}</td><td>${esc(d.alasan_izin)}</td></tr>`
+        ).join("") || `<tr><td colspan="3">Tidak ada izin Tugas Dinas pada periode ini.</td></tr>`;
+
+        document.getElementById("print-report-root").innerHTML = `
+          <div class="pr-header">
+            <div>
+              <h1>${esc(resolveAppName(cfg))} — Laporan Bulanan</h1>
+              <div class="pr-sub">Nama: <strong>${esc(cfg.user_name || "Budhi")}</strong> • Periode: <strong>${periodLabel}</strong></div>
+            </div>
+            <div class="pr-sub">Dicetak: ${formatIndoDate(state.bootstrap.today)} (${getWibClockHHMM()} WIB)</div>
+          </div>
+
+          <div class="pr-kpis">
+            <div class="pr-kpi"><div class="pr-kpi-lbl">Rata-rata Disiplin</div><div class="pr-kpi-val">${s.avgDisiplin !== null ? formatPct(s.avgDisiplin) : "—"}</div></div>
+            <div class="pr-kpi"><div class="pr-kpi-lbl">Hari Mumtaz</div><div class="pr-kpi-val">${s.hariMumtaz || 0} / ${s.hariAktif || 0} hr</div></div>
+            <div class="pr-kpi"><div class="pr-kpi-lbl">Muroja'ah &amp; Baca</div><div class="pr-kpi-val" style="font-size:12.5px">${mrTxt}</div><div class="pr-sub">${mrSub}</div></div>
+            <div class="pr-kpi"><div class="pr-kpi-lbl">Sedekah &amp; Faedah</div><div class="pr-kpi-val" style="font-size:13px">${sedekahTxt}</div><div class="pr-sub">${s.totalFaedah || 0} Faedah tercatat</div></div>
+          </div>
+
+          <div class="pr-sec-title">1. Capaian Per Bidang Kebiasaan</div>
+          <table class="pr-table"><thead><tr><th>Bidang</th><th>Jumlah Indikator</th><th>Capaian</th></tr></thead><tbody>${bidangRows}</tbody></table>
+
+          <div class="pr-sec-title">2. Evaluasi Target Bulanan</div>
+          <table class="pr-table"><thead><tr><th>Target</th><th>Capaian</th><th>Status</th><th>Catatan</th></tr></thead><tbody>${targetRows}</tbody></table>
+
+          <div class="pr-sec-title">3. Transparansi Tugas Dinas / Izin</div>
+          <table class="pr-table"><thead><tr><th>Tanggal</th><th>Indikator</th><th>Alasan Tercatat</th></tr></thead><tbody>${dinasRows}</tbody></table>
+
+          <div class="pr-foot">
+            <span>${esc(resolveAppName(cfg))} • Terintegrasi Google Sheets</span>
+            <span>Rekor Streak Terbaik: ${(data.streak && data.streak.best) || 0} Hari</span>
+          </div>
+        `;
+
+        window.print();
+      };
+
+      /* --- E. BIND EVENT MODULE MUROJAAH --- */
+      function bindMurojaahEvents_() {
+        const addBtn = document.getElementById("btn-pustaka-add-murojaah");
+        if (addBtn) addBtn.addEventListener("click", () => openCatatSheet("murojaah"));
+
+        const mrForm = document.getElementById("catat-murojaah-form");
+        if (mrForm) mrForm.addEventListener("submit", handleCatatMurojaahSubmit_);
+
+        const juzSel = document.getElementById("catat-murojaah-juz");
+        if (juzSel) {
+          juzSel.addEventListener("change", () => {
+            const juz = Math.max(1, Math.min(30, Math.floor(Number(juzSel.value || 1))));
+            const maxP = getJuzMaxPages_(juz);
+            const jInfo = (getSummary_().juzStatus || []).find((x) => x.juz === juz);
+            const startInp = document.getElementById("catat-murojaah-start");
+            const endInp = document.getElementById("catat-murojaah-end");
+            if (jInfo && jInfo.status === "sebagian") {
+              startInp.value = jInfo.nextSuggestedStart || 1;
+              endInp.value = maxP;
+              setMurojaahInputMode_("partial");
+            } else {
+              startInp.value = 1;
+              endInp.value = maxP;
+              refreshMurojaahFormMeta_();
+            }
+          });
+        }
+
+        document.querySelectorAll("[data-mr-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            hapticV34_("light");
+            setMurojaahInputMode_(btn.dataset.mrMode);
+          });
+        });
+
+        const startInp = document.getElementById("catat-murojaah-start");
+        const endInp = document.getElementById("catat-murojaah-end");
+        if (startInp) startInp.addEventListener("input", refreshMurojaahFormMeta_);
+        if (endInp) endInp.addEventListener("input", refreshMurojaahFormMeta_);
+
+        document.querySelectorAll("[data-mr-range]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.murojaahKhatamFilter = btn.dataset.mrRange;
+            renderPustakaMurojaah_();
+          });
+        });
+
+        const fromInp = document.getElementById("mr-khatam-from");
+        const toInp = document.getElementById("mr-khatam-to");
+        if (fromInp) {
+          fromInp.addEventListener("change", (e) => {
+            state.murojaahKhatamFrom = e.target.value;
+            renderPustakaMurojaah_();
+          });
+        }
+        if (toInp) {
+          toInp.addEventListener("change", (e) => {
+            state.murojaahKhatamTo = e.target.value;
+            renderPustakaMurojaah_();
+          });
+        }
+
+        const moreBtn = document.getElementById("btn-mr-history-more");
+        if (moreBtn) {
+          moreBtn.addEventListener("click", () => {
+            state.murojaahHistoryLimit += 30;
+            renderPustakaMurojaah_();
+          });
+        }
+
+        const hmTipe = document.getElementById("hm-tipe");
+        if (hmTipe) {
+          hmTipe.addEventListener("change", () => {
+            const isNew = !document.getElementById("hm-id").value;
+            if (isNew && hmTipe.value === "murojaah_log") {
+              document.getElementById("hm-target").value = 40;
+              document.getElementById("hm-satuan").value = "Halaman";
+            }
+          });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindMurojaahEvents_);
+      } else {
+        bindMurojaahEvents_();
       }
     })();
   </script>
