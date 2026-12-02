@@ -2200,6 +2200,115 @@
     .year-row {
       grid-template-columns: 56px 1fr 52px 104px;
     }
+/* === TAHAP 4 (v3.5.0): ARSIP & PENCARIAN CATATAN REFLEKSI HARIAN === */
+    #view-pustaka .seg-control .seg-btn {
+      font-size: 0.73rem;
+      padding: 9px 4px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ref-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    .ref-month-select {
+      width: auto;
+      max-width: 144px;
+      flex-shrink: 0;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border-radius: 13px;
+    }
+
+    .ref-toolbar .chip-scroll {
+      flex: 1;
+      min-width: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .ref-summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin: 0 2px 10px;
+      flex-wrap: wrap;
+    }
+
+    .ref-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 18px;
+      padding: 14px 15px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .ref-card.ref-mumtaz { border-left-color: #16A34A; }
+    .ref-card.ref-jayyid { border-left-color: #0EA5E9; }
+    .ref-card.ref-maqbul { border-left-color: #F59E0B; }
+    .ref-card.ref-kurang { border-left-color: #EF4444; }
+    .ref-card.ref-netral { border-left-color: #6366F1; }
+
+    .ref-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ref-date-title {
+      font-size: 0.87rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .ref-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .ref-text {
+      font-size: 0.86rem;
+      color: var(--text);
+      margin: 10px 0 11px;
+      white-space: pre-line;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .ref-mark {
+      background: var(--warn-bg);
+      color: var(--warn);
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .ref-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <!-- TEMPEL BAGIAN 2 (<body> ... </div>) PERSIS DI BAWAH BARIS INI -->
@@ -8870,6 +8979,672 @@
         document.addEventListener("DOMContentLoaded", bindMurojaahEvents_);
       } else {
         bindMurojaahEvents_();
+      }
+    })();
+/* ========================================================================
+     * 16. MODUL ARSIP & PENCARIAN REFLEKSI HARIAN v3.5.0 (TERKOREKSI)
+     * ======================================================================== */
+    (function initRefleksiV350() {
+      state.refleksiSearch = "";
+      state.refleksiMonth = "ALL";
+      state.refleksiPred = "ALL";
+      state.refleksiLimit = 20;
+
+      let isRefDraftDirty = false;
+
+      function hapticV35_(kind = "light") {
+        if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+        try {
+          if (kind === "success") navigator.vibrate([12, 32, 16]);
+          else if (kind === "warn") navigator.vibrate([18, 35, 18]);
+          else navigator.vibrate(8);
+        } catch (e) {}
+      }
+
+      function getPredChipClass_(pred) {
+        if (pred === "Mumtaz") return "tag-ok";
+        if (pred === "Jayyid Jiddan") return "tag-info";
+        if (pred === "Maqbul") return "tag-warn";
+        if (pred === "Perlu Perbaikan") return "tag-danger";
+        if (pred === "Libur/Dinas Penuh") return "tag-info";
+        return "tag-neutral";
+      }
+
+      function getRefAccentClass_(pred) {
+        if (pred === "Mumtaz") return "ref-mumtaz";
+        if (pred === "Jayyid Jiddan") return "ref-jayyid";
+        if (pred === "Maqbul") return "ref-maqbul";
+        if (pred === "Perlu Perbaikan") return "ref-kurang";
+        if (pred === "Libur/Dinas Penuh") return "ref-netral";
+        return "";
+      }
+
+      function highlightSafe_(rawText, query) {
+        const text = String(rawText ?? "");
+        const q = String(query || "").trim();
+        if (!q) return esc(text);
+        const safeRegex = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+        return text.split(safeRegex).map((part, idx) =>
+          idx % 2 === 1 ? `<mark class="ref-mark">${esc(part)}</mark>` : esc(part)
+        ).join("");
+      }
+
+      function buildReflectionsList_(data) {
+        const map = {};
+        const seedOne = (j) => {
+          if (!j || !j.tanggal_logis) return;
+          const txt = String(j.catatan_harian || "").trim();
+          if (!txt) return;
+          map[j.tanggal_logis] = {
+            tanggal_logis: j.tanggal_logis,
+            mode_jadwal: j.mode_jadwal || "Normal",
+            skor_disiplin: j.skor_disiplin !== "" && j.skor_disiplin !== null && j.skor_disiplin !== undefined
+              ? Number(j.skor_disiplin) : null,
+            indeks_pengembangan: Number(j.indeks_pengembangan || 0),
+            predikat: j.predikat || "Tercatat",
+            catatan_harian: txt,
+            updated_at: j.updated_at || ""
+          };
+        };
+
+        if (Array.isArray(data.reflectionsAll)) {
+          data.reflectionsAll.forEach(seedOne);
+        }
+        seedOne(data.jurnalToday);
+        seedOne(data.jurnalYesterday);
+
+        return Object.values(map).sort((a, b) =>
+          String(b.tanggal_logis).localeCompare(String(a.tanggal_logis))
+        );
+      }
+
+      function upsertLocalReflection_(tgl, rawText, jurnalMeta = null) {
+        if (!state.bootstrap || !tgl) return;
+        if (!Array.isArray(state.bootstrap.reflectionsAll)) state.bootstrap.reflectionsAll = [];
+
+        const list = state.bootstrap.reflectionsAll;
+        const idx = list.findIndex((r) => r.tanggal_logis === tgl);
+        const clean = String(rawText ?? "").trim();
+
+        // Jaga agar cache jurnalToday / jurnalYesterday tidak membangkitkan catatan lama saat reload offline
+        if (tgl === state.bootstrap.today && state.bootstrap.jurnalToday) {
+          state.bootstrap.jurnalToday.catatan_harian = clean;
+        }
+        if (tgl === state.bootstrap.yesterday && state.bootstrap.jurnalYesterday) {
+          state.bootstrap.jurnalYesterday.catatan_harian = clean;
+        }
+
+        if (!clean) {
+          if (idx >= 0) list.splice(idx, 1);
+          return;
+        }
+
+        const existing = idx >= 0 ? list[idx] : null;
+        let skor = existing ? existing.skor_disiplin : null;
+        let pred = existing ? existing.predikat : "Tercatat";
+        let dev = existing ? existing.indeks_pengembangan : 0;
+        let mode = existing ? existing.mode_jadwal : "";
+
+        if (jurnalMeta) {
+          skor = jurnalMeta.skor_disiplin !== "" && jurnalMeta.skor_disiplin !== null && jurnalMeta.skor_disiplin !== undefined
+            ? Number(jurnalMeta.skor_disiplin) : null;
+          pred = jurnalMeta.predikat || pred;
+          dev = Number(jurnalMeta.indeks_pengembangan || 0);
+          mode = jurnalMeta.mode_jadwal || mode || "Normal";
+        } else if (state.loadedDates && state.loadedDates[tgl]) {
+          const s = computeLocalScore(tgl);
+          if (s) {
+            skor = s.skorDisiplin;
+            pred = s.predikat;
+            dev = s.indeksDev;
+          }
+          mode = (state.metaByDate[tgl] && state.metaByDate[tgl].mode_jadwal) || mode || "Normal";
+        } else if (!existing && Array.isArray(state.bootstrap.heatmapMonth)) {
+          const hm = state.bootstrap.heatmapMonth.find((x) => x.tanggal_logis === tgl);
+          if (hm && hm.predikat && hm.predikat !== "Belum Diisi" && hm.predikat !== "Mendatang") {
+            skor = hm.skor_disiplin;
+            pred = hm.predikat;
+            dev = Number(hm.indeks_pengembangan || 0);
+          }
+        }
+
+        const item = {
+          tanggal_logis: tgl,
+          mode_jadwal: mode || "Normal",
+          skor_disiplin: skor,
+          indeks_pengembangan: dev,
+          predikat: pred || "Tercatat",
+          catatan_harian: clean,
+          updated_at: (jurnalMeta && jurnalMeta.updated_at) || new Date().toISOString()
+        };
+
+        if (idx >= 0) list[idx] = item;
+        else list.push(item);
+
+        list.sort((a, b) => String(b.tanggal_logis).localeCompare(String(a.tanggal_logis)));
+      }
+
+      function getReflectionTextForDate_(tgl) {
+        if (!tgl) return "";
+        if (state.pendingQueue[tgl] && state.pendingQueue[tgl].catatan_harian !== undefined) {
+          return String(state.pendingQueue[tgl].catatan_harian);
+        }
+        if (state.inFlightQueue[tgl] && state.inFlightQueue[tgl].catatan_harian !== undefined) {
+          return String(state.inFlightQueue[tgl].catatan_harian);
+        }
+        if (state.loadedDates && state.loadedDates[tgl] && state.metaByDate[tgl]) {
+          return String(state.metaByDate[tgl].catatan_harian || "");
+        }
+        const found = ((state.bootstrap && state.bootstrap.reflectionsAll) || []).find((r) => r.tanggal_logis === tgl);
+        return found ? String(found.catatan_harian || "") : "";
+      }
+
+      /* --- A. SUNTIK TAB REFLEKSI DI PUSTAKA & SHEET EDIT REFLEKSI --- */
+      function injectRefleksiDom_() {
+        const pustakaView = document.getElementById("view-pustaka");
+        if (pustakaView && !document.getElementById("pustaka-pane-refleksi")) {
+          const seg = pustakaView.querySelector(".seg-control");
+          if (seg) {
+            const bBuku = seg.querySelector('[data-pustaka-tab="buku"]');
+            const bFaedah = seg.querySelector('[data-pustaka-tab="faedah"]');
+            if (bBuku) bBuku.textContent = "Buku";
+            if (bFaedah) bFaedah.textContent = "Faedah";
+
+            const refBtn = document.createElement("button");
+            refBtn.type = "button";
+            refBtn.className = "seg-btn";
+            refBtn.dataset.pustakaTab = "refleksi";
+            refBtn.textContent = "Refleksi";
+            seg.appendChild(refBtn);
+          }
+
+          const pane = document.createElement("div");
+          pane.id = "pustaka-pane-refleksi";
+          pane.className = "hidden";
+          pane.innerHTML = `
+            <div class="card-head">
+              <div class="search-wrap" style="flex:1;margin-bottom:0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="search-refleksi" class="search-input" enterkeyhint="search" placeholder="Cari isi refleksi atau tanggal..." />
+              </div>
+              <button type="button" id="btn-pustaka-add-refleksi" class="btn btn-primary btn-sm">+ Tulis</button>
+            </div>
+            <div class="ref-toolbar">
+              <select id="filter-refleksi-month" class="select ref-month-select" aria-label="Filter Bulan">
+                <option value="ALL">Semua Bulan</option>
+              </select>
+              <div id="refleksi-pred-chips" class="chip-scroll">
+                <button type="button" class="filter-chip active" data-ref-pred="ALL">Semua</button>
+                <button type="button" class="filter-chip" data-ref-pred="Mumtaz">Mumtaz</button>
+                <button type="button" class="filter-chip" data-ref-pred="Jayyid Jiddan">Jayyid</button>
+                <button type="button" class="filter-chip" data-ref-pred="Maqbul">Maqbul</button>
+                <button type="button" class="filter-chip" data-ref-pred="Perlu Perbaikan">Perbaikan</button>
+                <button type="button" class="filter-chip" data-ref-pred="Libur/Dinas Penuh">Dinas/Libur</button>
+              </div>
+            </div>
+            <div id="refleksi-summary-strip" class="ref-summary-strip"></div>
+            <div id="pustaka-refleksi-list"></div>
+            <button type="button" id="btn-refleksi-more" class="btn btn-secondary btn-sm btn-full mt-4 hidden">Tampilkan Lebih Banyak</button>
+          `;
+          pustakaView.appendChild(pane);
+        }
+
+        if (!document.getElementById("sheet-refleksi-edit")) {
+          const modal = document.createElement("div");
+          modal.id = "sheet-refleksi-edit";
+          modal.className = "sheet-modal hidden";
+          modal.setAttribute("role", "dialog");
+          modal.setAttribute("aria-modal", "true");
+          modal.innerHTML = `
+            <div class="sheet-backdrop" data-close-sheet="sheet-refleksi-edit"></div>
+            <div class="sheet-box">
+              <div class="sheet-sticky-top">
+                <div class="sheet-handle"></div>
+                <div class="sheet-head">
+                  <h3 id="refleksi-modal-title">Catatan Refleksi Harian</h3>
+                  <button type="button" class="sheet-close" data-close-sheet="sheet-refleksi-edit" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="sheet-body">
+                <form id="edit-refleksi-form" class="form-stack">
+                  <div>
+                    <label for="edit-refleksi-date" class="field-label">Tanggal Catatan</label>
+                    <input type="date" id="edit-refleksi-date" class="input mono" required />
+                  </div>
+                  <div id="edit-refleksi-meta" class="muted-xs"></div>
+                  <div>
+                    <label for="edit-refleksi-text" class="field-label">Isi Catatan &amp; Refleksi</label>
+                    <textarea id="edit-refleksi-text" class="textarea" rows="5" placeholder="Catat dinamika hari tersebut, syukur, kendala, atau evaluasi singkat..."></textarea>
+                  </div>
+                  <div class="sheet-actions">
+                    <button type="button" id="btn-delete-refleksi" class="btn btn-danger-soft btn-sm hidden">Hapus</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-close-sheet="sheet-refleksi-edit">Batal</button>
+                    <button type="submit" id="btn-submit-refleksi" class="btn btn-primary btn-sm">Simpan Refleksi</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          `;
+          const toastEl = document.getElementById("toast");
+          if (toastEl && toastEl.parentNode) toastEl.parentNode.insertBefore(modal, toastEl);
+          else document.body.appendChild(modal);
+        }
+      }
+
+      injectRefleksiDom_();
+
+      /* --- B. RENDER ARSIP REFLEKSI --- */
+      function renderRefleksiMonthOptions_(allList) {
+        const sel = document.getElementById("filter-refleksi-month");
+        if (!sel) return;
+        const monthsSet = new Set();
+        if (state.bootstrap && state.bootstrap.today) monthsSet.add(state.bootstrap.today.slice(0, 7));
+        (allList || []).forEach((r) => {
+          if (r.tanggal_logis && r.tanggal_logis.length >= 7) monthsSet.add(r.tanggal_logis.slice(0, 7));
+        });
+
+        const months = Array.from(monthsSet).sort().reverse();
+        if (state.refleksiMonth !== "ALL" && !months.includes(state.refleksiMonth)) {
+          state.refleksiMonth = "ALL";
+        }
+
+        sel.innerHTML = `<option value="ALL">Semua Bulan</option>` + months
+          .map((m) => `<option value="${esc(m)}" ${m === state.refleksiMonth ? "selected" : ""}>${esc(formatPeriodeLabel(m))}</option>`)
+          .join("");
+      }
+
+      function renderPustakaRefleksi_() {
+        if (!state.bootstrap || !document.getElementById("pustaka-pane-refleksi")) return;
+
+        const allList = state.bootstrap.reflectionsAll || [];
+        renderRefleksiMonthOptions_(allList);
+
+        document.querySelectorAll("[data-ref-pred]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.refPred === state.refleksiPred)
+        );
+
+        const q = state.refleksiSearch;
+        const filtered = allList.filter((r) => {
+          if (state.refleksiMonth !== "ALL" && String(r.tanggal_logis || "").slice(0, 7) !== state.refleksiMonth) {
+            return false;
+          }
+          if (state.refleksiPred !== "ALL" && r.predikat !== state.refleksiPred) {
+            return false;
+          }
+          if (q) {
+            const tglText = `${getDayOfWeekIndo(r.tanggal_logis)} ${formatIndoDate(r.tanggal_logis)} ${r.tanggal_logis}`;
+            const hay = `${r.catatan_harian} ${tglText} ${r.mode_jadwal} ${r.predikat}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const curMonth = state.bootstrap.today ? state.bootstrap.today.slice(0, 7) : "";
+        const monthCount = allList.filter((r) => String(r.tanggal_logis || "").slice(0, 7) === curMonth).length;
+        const strip = document.getElementById("refleksi-summary-strip");
+        strip.innerHTML = `
+          <span>Menampilkan <strong class="mono">${filtered.length}</strong> dari <strong class="mono">${allList.length}</strong> refleksi</span>
+          <span>Bulan ini: <strong class="mono">${monthCount}</strong> catatan</span>
+        `;
+
+        const wrap = document.getElementById("pustaka-refleksi-list");
+        const moreBtn = document.getElementById("btn-refleksi-more");
+
+        if (filtered.length === 0) {
+          const emptyMsg = allList.length === 0
+            ? 'Belum ada catatan refleksi tersimpan. Tulis di kolom refleksi Beranda atau ketuk <strong>+ Tulis</strong>.'
+            : "Tidak ada catatan refleksi yang cocok dengan pencarian atau filter.";
+          wrap.innerHTML = `<div class="card"><div class="empty-state">${emptyMsg}</div></div>`;
+          moreBtn.classList.add("hidden");
+          return;
+        }
+
+        const shown = filtered.slice(0, state.refleksiLimit);
+        wrap.innerHTML = shown.map((r) => {
+          const skorTxt = r.skor_disiplin !== null && r.skor_disiplin !== undefined
+            ? `${Math.round(r.skor_disiplin)}%` : "—";
+          const predChipCls = getPredChipClass_(r.predikat);
+          const accentCls = getRefAccentClass_(r.predikat);
+          const showMode = r.mode_jadwal && r.mode_jadwal !== "Normal";
+
+          return `
+            <div class="ref-card ${accentCls}">
+              <div class="ref-head">
+                <div style="min-width:0">
+                  <div class="ref-date-title">${esc(getDayOfWeekIndo(r.tanggal_logis))}, ${esc(formatIndoDate(r.tanggal_logis))}</div>
+                  <div class="ref-meta-row">
+                    <span class="tag-chip ${predChipCls}">${esc(r.predikat)}${skorTxt !== "—" ? ` • ${skorTxt}` : ""}</span>
+                    ${showMode ? `<span class="tag-chip tag-neutral">${esc(r.mode_jadwal)}</span>` : ""}
+                  </div>
+                </div>
+                <button type="button" class="icon-action-btn" data-edit-ref="${esc(r.tanggal_logis)}" title="Edit Refleksi">${ICONS.edit}</button>
+              </div>
+              <div class="ref-text">${highlightSafe_(r.catatan_harian, q)}</div>
+              <div class="ref-actions">
+                <span class="muted-xs mono">${esc(r.tanggal_logis)}</span>
+                <button type="button" class="quick-pill primary" data-open-ref-date="${esc(r.tanggal_logis)}">Buka Tanggal →</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        wrap.querySelectorAll("[data-edit-ref]").forEach((btn) => {
+          btn.addEventListener("click", () => openRefleksiSheet_(btn.dataset.editRef, true));
+        });
+        wrap.querySelectorAll("[data-open-ref-date]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = btn.dataset.openRefDate;
+            switchTab("beranda");
+            selectActiveDate(target);
+          });
+        });
+
+        const remain = filtered.length - state.refleksiLimit;
+        moreBtn.classList.toggle("hidden", remain <= 0);
+        if (remain > 0) moreBtn.textContent = `Tampilkan Lebih Banyak (${remain} lagi)`;
+      }
+
+      /* --- C. SHEET EDIT / TULIS REFLEKSI --- */
+      function refreshRefleksiSheetMeta_(tgl, preserveDirtyDraft = false) {
+        const metaEl = document.getElementById("edit-refleksi-meta");
+        const txtEl = document.getElementById("edit-refleksi-text");
+        const delBtn = document.getElementById("btn-delete-refleksi");
+        const subBtn = document.getElementById("btn-submit-refleksi");
+        if (!metaEl || !txtEl || !delBtn || !subBtn || !state.bootstrap) return;
+
+        if (!tgl || tgl > state.bootstrap.today) {
+          metaEl.textContent = "Tanggal belum tiba — pilih hari ini atau sebelumnya.";
+          metaEl.style.color = "var(--danger)";
+          delBtn.classList.add("hidden");
+          subBtn.disabled = true;
+          return;
+        }
+
+        metaEl.style.color = "";
+        subBtn.disabled = false;
+
+        const existingText = getReflectionTextForDate_(tgl);
+        if (existingText.trim() !== "") {
+          txtEl.value = existingText;
+          isRefDraftDirty = false;
+        } else if (!preserveDirtyDraft || !isRefDraftDirty) {
+          txtEl.value = "";
+        }
+
+        delBtn.classList.toggle("hidden", existingText.trim() === "");
+
+        const rec = (state.bootstrap.reflectionsAll || []).find((r) => r.tanggal_logis === tgl);
+        if (rec) {
+          const skorTxt = rec.skor_disiplin !== null && rec.skor_disiplin !== undefined
+            ? ` • Skor ${Math.round(rec.skor_disiplin)}%` : "";
+          metaEl.textContent = `${getDayOfWeekIndo(tgl)}, ${formatIndoDate(tgl)} (${rec.predikat}${skorTxt})`;
+        } else {
+          metaEl.textContent = `${getDayOfWeekIndo(tgl)}, ${formatIndoDate(tgl)} • Belum ada catatan refleksi`;
+        }
+      }
+
+      function openRefleksiSheet_(tgl = null, lockDate = false) {
+        if (!state.bootstrap) return;
+        const target = tgl || state.activeDate || state.bootstrap.today;
+        const dateInp = document.getElementById("edit-refleksi-date");
+        const titleEl = document.getElementById("refleksi-modal-title");
+
+        isRefDraftDirty = false;
+        titleEl.textContent = lockDate ? "Edit Catatan Refleksi" : "Tulis Catatan Refleksi";
+        dateInp.max = state.bootstrap.today;
+        dateInp.value = target;
+        dateInp.disabled = !!lockDate;
+        refreshRefleksiSheetMeta_(target, false);
+        openSheet("sheet-refleksi-edit");
+      }
+
+      function applyRefleksiChange_(tgl, newText) {
+        if (!state.bootstrap || !tgl) return;
+        const clean = String(newText ?? "").trim();
+
+        if (state.loadedDates && state.loadedDates[tgl]) {
+          if (!state.metaByDate[tgl]) state.metaByDate[tgl] = {};
+          state.metaByDate[tgl].catatan_harian = clean;
+        }
+        if (tgl === state.activeDate) {
+          const noteEl = document.getElementById("daily-note");
+          if (noteEl) noteEl.value = clean;
+        }
+
+        // Hook queueDailyChange otomatis memanggil upsertLocalReflection_ & merender tab Refleksi jika aktif
+        queueDailyChange(tgl, null, { catatan_harian: clean });
+        localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify(state.bootstrap));
+      }
+
+      function handleEditRefleksiSubmit_(e) {
+        e.preventDefault();
+        if (!state.bootstrap) return;
+        const sheet = document.getElementById("sheet-refleksi-edit");
+        if (sheet && sheet.classList.contains("closing")) return;
+
+        const tgl = document.getElementById("edit-refleksi-date").value;
+        if (!tgl) return;
+        if (tgl > state.bootstrap.today) {
+          toast("Tidak dapat menulis refleksi untuk tanggal yang belum tiba.");
+          return;
+        }
+
+        const txtEl = document.getElementById("edit-refleksi-text");
+        const clean = String(txtEl.value || "").trim();
+        const existing = getReflectionTextForDate_(tgl).trim();
+
+        // Cegah pengiriman baris kosong untuk tanggal yang belum punya refleksi
+        if (!existing && !clean) {
+          toast("Tulis isi refleksi terlebih dahulu.");
+          txtEl.focus();
+          return;
+        }
+
+        // Tidak perlu kirim ulang ke server jika isi tidak berubah
+        if (clean === existing) {
+          closeSheet("sheet-refleksi-edit");
+          return;
+        }
+
+        hapticV35_(clean ? "success" : "warn");
+        closeSheet("sheet-refleksi-edit");
+        applyRefleksiChange_(tgl, clean);
+        toast(clean ? "Catatan refleksi disimpan" : "Catatan refleksi dihapus");
+      }
+
+      function handleDeleteRefleksi_() {
+        const sheet = document.getElementById("sheet-refleksi-edit");
+        if (sheet && sheet.classList.contains("closing")) return;
+        const tgl = document.getElementById("edit-refleksi-date").value;
+        if (!tgl) return;
+        if (!confirm(`Hapus catatan refleksi pada ${formatIndoDate(tgl)}?`)) return;
+        hapticV35_("warn");
+        closeSheet("sheet-refleksi-edit");
+        applyRefleksiChange_(tgl, "");
+        toast("Catatan refleksi dihapus");
+      }
+
+      /* --- D. HOOK FUNGSI INTI UNTUK SINKRONISASI DUA ARAH --- */
+      const _origApplyBootstrapV35 = applyBootstrapData;
+      applyBootstrapData = function(data) {
+        _origApplyBootstrapV35(data);
+        state.bootstrap.reflectionsAll = buildReflectionsList_(data);
+
+        const combined = mergeQueues_(state.inFlightQueue, state.pendingQueue);
+        Object.keys(combined).forEach((tgl) => {
+          if (combined[tgl] && combined[tgl].catatan_harian !== undefined) {
+            upsertLocalReflection_(tgl, combined[tgl].catatan_harian);
+          }
+        });
+      };
+
+      const _origSeedDateStoreV35 = seedDateStore_;
+      seedDateStore_ = function(tgl, logsArr, jurnal, readLogs, faedahArr) {
+        _origSeedDateStoreV35(tgl, logsArr, jurnal, readLogs, faedahArr);
+        const queued = (state.pendingQueue[tgl] && state.pendingQueue[tgl].catatan_harian !== undefined)
+          ? state.pendingQueue[tgl].catatan_harian
+          : (state.inFlightQueue[tgl] && state.inFlightQueue[tgl].catatan_harian !== undefined)
+            ? state.inFlightQueue[tgl].catatan_harian
+            : undefined;
+        if (queued !== undefined && state.metaByDate[tgl]) {
+          state.metaByDate[tgl].catatan_harian = queued;
+        }
+        if (jurnal && queued === undefined) {
+          upsertLocalReflection_(tgl, jurnal.catatan_harian, jurnal);
+        }
+      };
+
+      const _origQueueDailyChangeV35 = queueDailyChange;
+      queueDailyChange = function(tgl, habitItem, extraMeta = {}) {
+        const res = _origQueueDailyChangeV35(tgl, habitItem, extraMeta);
+        if (extraMeta && extraMeta.catatan_harian !== undefined) {
+          upsertLocalReflection_(tgl, extraMeta.catatan_harian);
+        } else if (state.bootstrap && Array.isArray(state.bootstrap.reflectionsAll)) {
+          const exist = state.bootstrap.reflectionsAll.find((r) => r.tanggal_logis === tgl);
+          if (exist && state.loadedDates && state.loadedDates[tgl]) {
+            upsertLocalReflection_(tgl, exist.catatan_harian);
+          }
+        }
+        if (state.activeTab === "pustaka" && state.pustakaTab === "refleksi") {
+          renderPustakaRefleksi_();
+        }
+        return res;
+      };
+
+      const _origSyncServerJurnalV35 = syncServerJurnalAndCache;
+      syncServerJurnalAndCache = function(jurnal) {
+        let safeJurnal = jurnal;
+        if (jurnal && jurnal.tanggal_logis && state.bootstrap) {
+          const tgl = jurnal.tanggal_logis;
+          const hasNewerLocalNote =
+            (state.pendingQueue[tgl] && state.pendingQueue[tgl].catatan_harian !== undefined) ||
+            (state.inFlightQueue[tgl] && state.inFlightQueue[tgl].catatan_harian !== undefined);
+          const noteToUse = hasNewerLocalNote ? getReflectionTextForDate_(tgl) : jurnal.catatan_harian;
+          if (hasNewerLocalNote) {
+            safeJurnal = Object.assign({}, jurnal, { catatan_harian: noteToUse });
+          }
+          upsertLocalReflection_(tgl, noteToUse, safeJurnal);
+        }
+        const out = _origSyncServerJurnalV35(safeJurnal);
+        if (state.activeTab === "pustaka" && state.pustakaTab === "refleksi") {
+          renderPustakaRefleksi_();
+        }
+        return out;
+      };
+
+      // Bebas animasi ganda saat pindah ke/dari tab Refleksi sambil tetap mempertahankan renderPustakaMurojaah_
+      const _origSwitchPustakaTabV35 = switchPustakaTab;
+      switchPustakaTab = function(tab) {
+        if (state.pustakaTab === tab) return;
+        const refPane = document.getElementById("pustaka-pane-refleksi");
+
+        if (tab === "refleksi") {
+          state.pustakaTab = "refleksi";
+          document.querySelectorAll("[data-pustaka-tab]").forEach((b) =>
+            b.classList.toggle("active", b.dataset.pustakaTab === "refleksi")
+          );
+          ["buku", "murojaah", "faedah"].forEach((p) => {
+            const el = document.getElementById("pustaka-pane-" + p);
+            if (el) el.classList.add("hidden");
+          });
+          if (refPane) {
+            refPane.classList.remove("hidden");
+            renderPustakaRefleksi_();
+            runAnim(refPane, "anim-pane");
+          }
+          return;
+        }
+
+        if (refPane) refPane.classList.add("hidden");
+        _origSwitchPustakaTabV35(tab);
+      };
+
+      const _origRenderAllV35 = renderAll;
+      renderAll = function() {
+        _origRenderAllV35();
+        renderPustakaRefleksi_();
+      };
+
+      const _origHandleLogoutV35 = handleLogout;
+      handleLogout = function() {
+        const res = _origHandleLogoutV35();
+        if (!state.token) {
+          state.refleksiSearch = "";
+          state.refleksiMonth = "ALL";
+          state.refleksiPred = "ALL";
+          state.refleksiLimit = 20;
+          const searchInp = document.getElementById("search-refleksi");
+          if (searchInp) searchInp.value = "";
+        }
+        return res;
+      };
+
+      /* --- E. BIND EVENT ARSIP REFLEKSI --- */
+      function bindRefleksiEvents_() {
+        const searchInp = document.getElementById("search-refleksi");
+        if (searchInp) {
+          searchInp.addEventListener("input", (e) => {
+            state.refleksiSearch = e.target.value.trim().toLowerCase();
+            state.refleksiLimit = 20;
+            renderPustakaRefleksi_();
+          });
+        }
+
+        const monthSel = document.getElementById("filter-refleksi-month");
+        if (monthSel) {
+          monthSel.addEventListener("change", (e) => {
+            state.refleksiMonth = e.target.value;
+            state.refleksiLimit = 20;
+            renderPustakaRefleksi_();
+          });
+        }
+
+        document.querySelectorAll("[data-ref-pred]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.refleksiPred = btn.dataset.refPred;
+            state.refleksiLimit = 20;
+            renderPustakaRefleksi_();
+          });
+        });
+
+        const addBtn = document.getElementById("btn-pustaka-add-refleksi");
+        if (addBtn) addBtn.addEventListener("click", () => openRefleksiSheet_(null, false));
+
+        const moreBtn = document.getElementById("btn-refleksi-more");
+        if (moreBtn) {
+          moreBtn.addEventListener("click", () => {
+            state.refleksiLimit += 20;
+            renderPustakaRefleksi_();
+          });
+        }
+
+        const txtEl = document.getElementById("edit-refleksi-text");
+        if (txtEl) {
+          txtEl.addEventListener("input", () => {
+            isRefDraftDirty = true;
+          });
+        }
+
+        const dateInp = document.getElementById("edit-refleksi-date");
+        if (dateInp) {
+          dateInp.addEventListener("change", (e) => {
+            refreshRefleksiSheetMeta_(e.target.value, true);
+          });
+        }
+
+        const form = document.getElementById("edit-refleksi-form");
+        if (form) form.addEventListener("submit", handleEditRefleksiSubmit_);
+
+        const delBtn = document.getElementById("btn-delete-refleksi");
+        if (delBtn) delBtn.addEventListener("click", handleDeleteRefleksi_);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindRefleksiEvents_);
+      } else {
+        bindRefleksiEvents_();
       }
     })();
   </script>
